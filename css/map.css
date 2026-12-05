@@ -176,7 +176,7 @@ html[data-theme="dark"] .map-dark-tiles .leaflet-tile-pane {
 
 /* Map Popup */
 .popup-box {
-  inline-size: 305px;
+  inline-size: min(305px, 80vw);
   font-family: system-ui, -apple-system, sans-serif;
   color: var(--text);
   display: grid;
@@ -186,8 +186,26 @@ html[data-theme="dark"] .map-dark-tiles .leaflet-tile-pane {
 .popup-head {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.popup-head-text {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.popup-actions-bar {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+
+.popup-actions-bar .btn-tg {
+  margin-inline-start: auto;
 }
 
 .popup-meta {

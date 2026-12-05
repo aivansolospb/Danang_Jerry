@@ -317,8 +317,15 @@
   line-height: 1;
 }
 
-.card-carousel:hover .carousel-nav {
-  opacity: 1;
+.card-carousel:hover .carousel-nav,
+.detail-carousel .carousel-nav {
+  opacity: 0.92;
+}
+
+@media (hover: none) {
+  .carousel-nav {
+    opacity: 0.88;
+  }
 }
 
 .carousel-prev { inset-inline-start: 6px; }
@@ -474,26 +481,31 @@
 
 .mini-btn {
   border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: 7px;
-  padding: 0.22rem 0.52rem;
-  font-size: 0.74rem;
-  font-weight: 500;
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 0.28rem 0.56rem;
+  min-block-size: 30px;
+  font-size: 0.76rem;
+  font-weight: 600;
   cursor: pointer;
   text-decoration: none;
   color: var(--text);
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.24rem;
+  white-space: nowrap;
 }
 
 .mini-btn:hover {
-  background: var(--surface-2);
+  background: var(--surface);
+  border-color: var(--accent);
 }
 
 .mini-btn.fav-active {
   color: var(--fav);
   border-color: var(--fav);
+  background: var(--status-rented-bg);
 }
 
 .btn-tg {

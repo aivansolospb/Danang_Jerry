@@ -4,7 +4,7 @@ import { CONFIG } from "./config.js";
 import { getRoomLabel, t } from "./i18n.js";
 import { favs, getClientNote, isAdminMode, state } from "./state.js";
 import { formatPriceVnd } from "./data.js";
-import { openTelegramUrl } from "./telegram.js";
+import { openTelegramUrl, hapticImpact } from "./telegram.js";
 import {
   buildContactBarHtml,
   buildFeaturesHtml,
@@ -14,6 +14,7 @@ import {
   copyPhoneWithFeedback,
   escapeHtml,
   formatBeachDist,
+  updateFavButtonEl,
 } from "./ui.js";
 
 let map = null;
@@ -171,18 +172,24 @@ function buildItemPopupHtml(item, group) {
     : "";
 
   const displayNote = admin ? item.agent_note : getClientNote(item.uid);
-  const bottomActions = admin
-    ? `<button type="button" class="tg-primary-btn" data-pop-detail="${escapeHtml(item.uid)}">📄 ${escapeHtml(t("actDetails"))}</button>`
-    : `<div class="popup-actions-row">
-         <button type="button" class="mini-btn" data-pop-detail="${escapeHtml(item.uid)}">📄 ${escapeHtml(t("actDetails"))}</button>
-         <button type="button" class="tg-primary-btn" data-pop-jerry="${escapeHtml(item.uid)}">💬 ${escapeHtml(t("messageBtn"))}</button>
-       </div>`;
+  const isFav = favs.has(item.uid);
+  const contactAction = admin
+    ? `<a class="icon-btn btn-tg" href="${escapeHtml(item.tg_link || item.tg_url)}" target="_blank" rel="noopener">✈️ ${escapeHtml(t("actTg"))}</a>`
+    : `<button type="button" class="icon-btn btn-tg" data-pop-jerry="${escapeHtml(item.uid)}">💬 ${escapeHtml(t("messageBtn"))}</button>`;
 
   return `
     <div class="popup-box">
       <div class="popup-head">
-        <strong style="font-size:13.5px;">🏠 ${escapeHtml(getRoomLabel(item.room_type))} · ${escapeHtml(formatPriceVnd(item))} VND</strong>
-        <span style="font-size:11px;color:var(--muted);">${escapeHtml(item.date)}</span>
+        <div class="popup-head-text">
+          <strong style="font-size:13.5px;">🏠 ${escapeHtml(getRoomLabel(item.room_type))} · ${escapeHtml(formatPriceVnd(item))} VND</strong>
+          <span style="font-size:11px;color:var(--muted);">${escapeHtml(item.date)}</span>
+        </div>
+        <button type="button" class="icon-btn modal-close-btn" data-pop-close aria-label="${escapeHtml(t("close"))}">✖</button>
+      </div>
+      <div class="popup-actions-bar">
+        <button type="button" class="icon-btn fav-btn${isFav ? " fav-active" : ""}" data-pop-fav="${escapeHtml(item.uid)}" aria-pressed="${isFav}">❤️ ${escapeHtml(t(isFav ? "inFav" : "addFav"))}</button>
+        <button type="button" class="icon-btn" data-pop-detail="${escapeHtml(item.uid)}">📄 ${escapeHtml(t("actDetails"))}</button>
+        ${contactAction}
       </div>
       <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
         ${buildStatusBadgeHtml(item, admin)}
@@ -193,7 +200,6 @@ function buildItemPopupHtml(item, group) {
       ${displayNote ? `<div class="agent-note-preview">📝 ${escapeHtml(displayNote)}</div>` : ""}
       ${thumbsHtml}${noPhotoHint}
       ${admin ? buildContactBarHtml(item) : ""}
-      ${bottomActions}
     </div>
   `;
 }
@@ -234,6 +240,7 @@ function buildGroupListPopupHtml(group) {
     <div class="popup-box">
       <div class="popup-head">
         <strong style="font-size:13px;">${escapeHtml(t("spotListTitle", { count: group.length }))}</strong>
+        <button type="button" class="icon-btn modal-close-btn" data-pop-close aria-label="${escapeHtml(t("close"))}">✖</button>
       </div>
       <div class="popup-spot-list">${rows}</div>
     </div>
@@ -342,11 +349,23 @@ export function rebuildMapMarkers(items) {
       const sel = markerActiveItem.get(m) || { mode: "item", item: anchor };
       if (sel.mode === "list") return buildGroupListPopupHtml(group);
       return buildItemPopupHtml(sel.item, group);
-    }, { maxWidth: 330 });
+    }, { maxWidth: 330, closeButton: false });
 
     const wirePopupEvents = (popEl) => {
       if (!popEl) return;
       const sel = markerActiveItem.get(m)?.item || anchor;
+
+      popEl.querySelector("[data-pop-close]")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        m.closePopup();
+      });
+
+      popEl.querySelector("[data-pop-fav]")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        hapticImpact("light");
+        mapCallbacks.onToggleFav?.(sel.uid);
+        updateFavButtonEl(e.currentTarget, favs.has(sel.uid), true);
+      });
 
       popEl.querySelectorAll("[data-lb-uid]").forEach((btn) => {
         btn.addEventListener("click", (e) => {

@@ -26,11 +26,11 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="">
 
   <!-- Modular App Styles -->
-  <link rel="stylesheet" href="./css/variables.css?v=20261206">
-  <link rel="stylesheet" href="./css/base.css?v=20261206">
-  <link rel="stylesheet" href="./css/components.css?v=20261206">
-  <link rel="stylesheet" href="./css/map.css?v=20261206">
-  <link rel="stylesheet" href="./css/modals.css?v=20261206">
+  <link rel="stylesheet" href="./css/variables.css?v=20261206b">
+  <link rel="stylesheet" href="./css/base.css?v=20261206b">
+  <link rel="stylesheet" href="./css/components.css?v=20261206b">
+  <link rel="stylesheet" href="./css/map.css?v=20261206b">
+  <link rel="stylesheet" href="./css/modals.css?v=20261206b">
 </head>
 <body data-view="split" data-sheet="map">
   <header class="topbar">
@@ -144,10 +144,12 @@
     <div class="sheet-shell">
       <div class="modal-head">
         <h2 id="filtersDialogTitle" data-i18n="allFilters">All Filters</h2>
-        <button type="button" class="mini-btn" id="sheetResetFiltersBtn" data-i18n="resetFilters">↺ Reset</button>
-        <form method="dialog" style="margin:0">
-          <button type="submit" class="icon-btn" data-i18n="done">Done</button>
-        </form>
+        <div class="modal-head-right">
+          <button type="button" class="icon-btn" id="sheetResetFiltersBtn" data-i18n="resetFilters">↺ Reset</button>
+          <form method="dialog" style="margin:0">
+            <button type="submit" class="icon-btn modal-close-btn" data-i18n-aria="close" aria-label="Close">✖</button>
+          </form>
+        </div>
       </div>
       <div class="sheet-body" id="filtersDialogBody">
         <div class="filter-section">
@@ -234,7 +236,7 @@
       <div class="modal-head">
         <h2 id="statusDialogTitle" data-i18n="statusModalTitle">Availability &amp; Note</h2>
         <form method="dialog" style="margin:0">
-          <button type="submit" class="icon-btn" data-i18n-aria="close" aria-label="Close">✖</button>
+          <button type="submit" class="icon-btn modal-close-btn" data-i18n-aria="close" aria-label="Close">✖</button>
         </form>
       </div>
       <div class="status-modal-body" id="statusDialogBody"></div>
@@ -247,7 +249,7 @@
       <div class="modal-head">
         <h2 id="featureDialogTitle" data-i18n="featureModalTitle">Property Amenities</h2>
         <form method="dialog" style="margin:0">
-          <button type="submit" class="icon-btn" data-i18n-aria="close" aria-label="Close">✖</button>
+          <button type="submit" class="icon-btn modal-close-btn" data-i18n-aria="close" aria-label="Close">✖</button>
         </form>
       </div>
       <div class="status-modal-body" id="featureDialogBody"></div>
@@ -260,7 +262,7 @@
       <div class="modal-head">
         <h2 id="areaDialogTitle" data-i18n="areaModalTitle">Property Area (m²)</h2>
         <form method="dialog" style="margin:0">
-          <button type="submit" class="icon-btn" data-i18n-aria="close" aria-label="Close">✖</button>
+          <button type="submit" class="icon-btn modal-close-btn" data-i18n-aria="close" aria-label="Close">✖</button>
         </form>
       </div>
       <div class="status-modal-body" id="areaDialogBody"></div>
@@ -272,18 +274,18 @@
     <div class="modal-shell">
       <div class="modal-head">
         <h2 id="modalTitle">Listing</h2>
-        <div class="modal-head-actions">
-          <button type="button" class="icon-btn" id="modalFavBtn">🤍</button>
-          <button type="button" class="icon-btn" id="modalZoomBtn" data-i18n="onMap">📍 Map</button>
-          <a class="icon-btn btn-tg" id="modalTgLink" href="#" target="_blank" rel="noopener">✈️ Telegram</a>
-          <a class="icon-btn" id="modalMapLink" href="#" target="_blank" rel="noopener">🗺 <span data-i18n="mapsBtn">Maps</span></a>
-          <form method="dialog" style="margin:0">
-            <button type="submit" class="icon-btn" data-i18n-aria="close" aria-label="Close">✖</button>
-          </form>
-        </div>
+        <form method="dialog" style="margin:0">
+          <button type="submit" class="icon-btn modal-close-btn" data-i18n-aria="close" aria-label="Close">✖</button>
+        </form>
+      </div>
+      <div class="modal-actions-bar">
+        <button type="button" class="icon-btn fav-btn" id="modalFavBtn">❤️</button>
+        <button type="button" class="icon-btn" id="modalZoomBtn" data-i18n="onMap">📍 Map</button>
+        <a class="icon-btn btn-tg" id="modalTgLink" href="#" target="_blank" rel="noopener">✈️ Telegram</a>
+        <a class="icon-btn" id="modalMapLink" href="#" target="_blank" rel="noopener">🗺 <span data-i18n="mapsBtn">Maps</span></a>
       </div>
       <div class="info-col" id="modalBody">
-        <div class="thumb-strip modal-thumbs" id="modalThumbs"></div>
+        <div id="modalCarouselHost"></div>
         <div id="modalStatusPanel"></div>
         <div id="modalContactPanel"></div>
         <div id="modalFeaturesPanel"></div>
@@ -298,14 +300,17 @@
 
   <!-- Fullscreen Lightbox Gallery -->
   <dialog class="lightbox-modal" id="lightboxDialog" closedby="any" aria-labelledby="lbTitle">
-    <div class="lb-shell">
-      <div class="lb-top">
-        <span class="lb-title" id="lbTitle">Photos</span>
+    <div class="modal-shell lb-shell">
+      <div class="modal-head">
+        <h2 id="lbTitle">Photos</h2>
         <span id="lbCounter" class="lb-counter">1 / 1</span>
-        <a class="icon-btn btn-tg" id="lbTgLink" href="#" target="_blank" rel="noopener">✈️ Telegram</a>
         <form method="dialog" style="margin:0">
-          <button type="submit" class="icon-btn lb-close-btn" data-i18n="close">✖ Close</button>
+          <button type="submit" class="icon-btn modal-close-btn" data-i18n-aria="close" aria-label="Close">✖</button>
         </form>
+      </div>
+      <div class="modal-actions-bar">
+        <button type="button" class="icon-btn fav-btn" id="lbFavBtn">❤️</button>
+        <a class="icon-btn btn-tg" id="lbTgLink" href="#" target="_blank" rel="noopener">✈️ Telegram</a>
       </div>
       <div class="lb-stage" id="lbStage">
         <button type="button" class="lb-nav lb-prev" id="lbPrev" data-i18n-aria="prevPhoto" aria-label="Previous photo">‹</button>
@@ -336,7 +341,7 @@
       <div class="modal-head">
         <h2 id="aboutDialogTitle" data-i18n="aboutTitle">About</h2>
         <form method="dialog" style="margin:0">
-          <button type="submit" class="icon-btn" data-i18n-aria="close" aria-label="Close">✖</button>
+          <button type="submit" class="icon-btn modal-close-btn" data-i18n-aria="close" aria-label="Close">✖</button>
         </form>
       </div>
       <div class="status-modal-body" id="aboutDialogBody"></div>
@@ -351,7 +356,7 @@
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
 
   <!-- App entry point (native ES modules) -->
-  <script type="module" src="./js/main.js?v=20261206"></script>
+  <script type="module" src="./js/main.js?v=20261206b"></script>
   <script>
     if (location.protocol === "file:") {
       var pill = document.getElementById("statsPill");

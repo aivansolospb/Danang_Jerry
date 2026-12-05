@@ -175,13 +175,20 @@ export function buildThumbGridHtml(item, maxShow = 8) {
     .join("")}</div>`;
 }
 
-function buildCarouselHtml(item) {
+export function updateFavButtonEl(btn, isFav, withLabel = true) {
+  if (!btn) return;
+  btn.classList.toggle("fav-active", isFav);
+  btn.setAttribute("aria-pressed", String(isFav));
+  btn.setAttribute("aria-label", t(isFav ? "inFav" : "addFav"));
+  btn.textContent = withLabel ? `❤️ ${t(isFav ? "inFav" : "addFav")}` : "❤️";
+}
+
+export function buildCarouselHtml(item, { maxSlides = 10, extraClass = "" } = {}) {
   const media = item.media || [];
   if (!media.length) return "";
-  const maxSlides = Math.min(media.length, 10);
-  const shown = media.slice(0, maxSlides);
+  const shown = media.slice(0, Math.min(media.length, maxSlides));
   const hasVideo = media.some((m) => m.v);
-  const dotCount = Math.min(shown.length, 6);
+  const dotCount = Math.min(shown.length, 8);
 
   const slidesHtml = shown
     .map((m, idx) => `
@@ -202,8 +209,9 @@ function buildCarouselHtml(item) {
        <button type="button" class="carousel-nav carousel-next" data-carousel-dir="1" aria-label="${escapeHtml(t("nextPhoto"))}">›</button>`
     : "";
 
+  const cls = extraClass ? `card-carousel ${extraClass}` : "card-carousel";
   return `
-    <div class="card-carousel" data-total-media="${media.length}">
+    <div class="${cls}" data-total-media="${media.length}">
       <div class="carousel-track">${slidesHtml}</div>
       ${hasVideo ? `<span class="carousel-video-badge">▶ ${escapeHtml(t("videoTag"))}</span>` : ""}
       <span class="carousel-counter">1 / ${media.length}</span>
@@ -211,6 +219,49 @@ function buildCarouselHtml(item) {
       ${dotsHtml}
     </div>
   `;
+}
+
+export function wireCarousel(container, { onSlideClick = null, onAllFailed = null } = {}) {
+  if (!container) return;
+  const track = container.querySelector(".carousel-track");
+  if (!track) return;
+
+  const counterEl = container.querySelector(".carousel-counter");
+  const dots = container.querySelectorAll(".carousel-dot");
+  const totalMedia = Number(container.querySelector(".card-carousel")?.dataset.totalMedia || 1);
+
+  track.addEventListener("scroll", () => {
+    const width = track.clientWidth || 1;
+    const idx = Math.round(track.scrollLeft / width);
+    if (counterEl) counterEl.textContent = `${Math.min(idx + 1, totalMedia)} / ${totalMedia}`;
+    dots.forEach((d, di) => d.classList.toggle("is-active", di === Math.min(idx, dots.length - 1)));
+  }, { passive: true });
+
+  container.querySelectorAll("[data-carousel-dir]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const dir = Number(btn.dataset.carouselDir);
+      track.scrollBy({ left: dir * track.clientWidth, behavior: "smooth" });
+    });
+  });
+
+  if (onSlideClick) {
+    container.querySelectorAll("[data-lb-uid]").forEach((btn) => {
+      btn.addEventListener("click", () => onSlideClick(btn.dataset.lbUid, Number(btn.dataset.lbIdx)));
+    });
+  }
+
+  let failedCount = 0;
+  const imgs = track.querySelectorAll("img");
+  imgs.forEach((img) => {
+    img.addEventListener("error", () => {
+      img.closest(".carousel-slide")?.remove();
+      failedCount += 1;
+      if (failedCount >= imgs.length) {
+        onAllFailed?.();
+      }
+    }, { once: true });
+  });
 }
 
 function getRoomBadgeClass(roomType) {
@@ -268,7 +319,7 @@ function createCardElement(item) {
     ${admin ? buildContactBarHtml(item) : ""}
     <div class="card-actions">
       <button type="button" class="mini-btn" data-act="open">📄 ${escapeHtml(t("actDetails"))}</button>
-      <button type="button" class="mini-btn ${isFav ? "fav-active" : ""}" data-act="fav" aria-label="${escapeHtml(t(isFav ? "inFav" : "addFav"))}">${isFav ? "❤️" : "🤍"}</button>
+      <button type="button" class="mini-btn ${isFav ? "fav-active" : ""}" data-act="fav" aria-pressed="${isFav}" aria-label="${escapeHtml(t(isFav ? "inFav" : "addFav"))}">❤️</button>
       <button type="button" class="mini-btn" data-act="zoom">📍 ${escapeHtml(t("actMap"))}</button>
       ${contactActionBtn}
     </div>

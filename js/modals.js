@@ -14,16 +14,18 @@ import {
 } from "./data.js";
 import { hapticImpact, hapticNotification, openTelegramUrl, setBackButton } from "./telegram.js";
 import {
+  buildCarouselHtml,
   buildContactBarHtml,
   buildFeaturesHtml,
   buildJerryContactUrl,
   buildStatusBadgeHtml,
-  buildThumbGridHtml,
   copyPhoneWithFeedback,
   escapeHtml,
   formatBeachDist,
   getFeatureDisplay,
   showToast,
+  updateFavButtonEl,
+  wireCarousel,
 } from "./ui.js";
 
 const filtersDialog = document.getElementById("filtersDialog");
@@ -274,13 +276,12 @@ function renderDetailContent(item) {
 
   const favBtn = document.getElementById("modalFavBtn");
   if (favBtn) {
-    const isFav = favs.has(item.uid);
-    favBtn.textContent = isFav ? `❤️ ${t("inFav")}` : `🤍 ${t("addFav")}`;
+    updateFavButtonEl(favBtn, favs.has(item.uid), true);
   }
 
-  // Photos + Live Telegram Embed Widget fallback/toggle (supports photos & videos without login)
-  const thumbsEl = document.getElementById("modalThumbs");
-  const rawThumbs = buildThumbGridHtml(item, 24);
+  // Swipeable Photo Carousel + Live Telegram Embed Widget fallback/toggle
+  const carouselHost = document.getElementById("modalCarouselHost");
+  const carouselHtml = buildCarouselHtml(item, { maxSlides: 24, extraClass: "detail-carousel" });
   const existingEmbedWrap = document.getElementById("modalTgEmbedWrap");
   if (existingEmbedWrap) existingEmbedWrap.remove();
 
@@ -312,31 +313,23 @@ function renderDetailContent(item) {
   embedToggleBtn.addEventListener("click", openTgEmbed);
   embedWrap.append(embedToggleBtn, embedFrameHolder);
 
-  if (thumbsEl) {
-    if (rawThumbs) {
-      thumbsEl.innerHTML = rawThumbs.replace('<div class="thumb-strip">', "").replace(/<\/div>$/, "");
-      thumbsEl.style.display = "grid";
-      thumbsEl.querySelectorAll("[data-lb-uid]").forEach((btn) => {
-        btn.addEventListener("click", () => openLightbox(btn.dataset.lbUid, Number(btn.dataset.lbIdx)));
-      });
-      // If images fail (expired CDN), hide broken strip and auto-open live Telegram embed
-      const imgs = thumbsEl.querySelectorAll("img");
-      let broken = 0;
-      imgs.forEach((img) => {
-        img.addEventListener("error", () => {
-          img.closest(".thumb-btn")?.remove();
-          broken += 1;
-          if (broken >= imgs.length) {
-            thumbsEl.style.display = "none";
-            if (embedFrameHolder.hidden) openTgEmbed();
-          }
-        }, { once: true });
+  if (carouselHost) {
+    if (carouselHtml) {
+      carouselHost.innerHTML = carouselHtml;
+      carouselHost.hidden = false;
+      wireCarousel(carouselHost, {
+        onSlideClick: (uid, idx) => openLightbox(uid, idx),
+        onAllFailed: () => {
+          carouselHost.innerHTML = "";
+          carouselHost.hidden = true;
+          if (embedFrameHolder.hidden) openTgEmbed();
+        },
       });
     } else {
-      thumbsEl.innerHTML = "";
-      thumbsEl.style.display = "none";
+      carouselHost.innerHTML = "";
+      carouselHost.hidden = true;
     }
-    thumbsEl.insertAdjacentElement("afterend", embedWrap);
+    carouselHost.insertAdjacentElement("afterend", embedWrap);
   }
 
   // Status & Note Panel (Admin: status + shared note; Client: read-only status + personal note)
@@ -464,6 +457,10 @@ function renderLightbox() {
 
   document.getElementById("lbTitle").textContent = `${getRoomLabel(item.room_type)} · ${formatPriceVnd(item)} VND — ${item.location}`;
   document.getElementById("lbCounter").textContent = `${idx + 1} / ${item.media.length}`;
+  const lbFavBtn = document.getElementById("lbFavBtn");
+  if (lbFavBtn) {
+    updateFavButtonEl(lbFavBtn, favs.has(item.uid), true);
+  }
   const lbTg = document.getElementById("lbTgLink");
   if (lbTg) {
     if (isAdminMode()) {
@@ -775,8 +772,23 @@ export function initModals(callbacks = {}) {
     if (!currentDetailUid) return;
     hapticImpact("light");
     const isFav = toggleFavorite(currentDetailUid);
-    document.getElementById("modalFavBtn").textContent = isFav ? `❤️ ${t("inFav")}` : `🤍 ${t("addFav")}`;
+    updateFavButtonEl(document.getElementById("modalFavBtn"), isFav, true);
+    if (lightboxDialog?.open && lbState.item?.uid === currentDetailUid) {
+      updateFavButtonEl(document.getElementById("lbFavBtn"), isFav, true);
+    }
     modalCallbacks.onListingUpdated?.(currentDetailUid);
+  });
+
+  document.getElementById("lbFavBtn")?.addEventListener("click", () => {
+    const uid = lbState.item?.uid;
+    if (!uid) return;
+    hapticImpact("light");
+    const isFav = toggleFavorite(uid);
+    updateFavButtonEl(document.getElementById("lbFavBtn"), isFav, true);
+    if (detailDialog?.open && currentDetailUid === uid) {
+      updateFavButtonEl(document.getElementById("modalFavBtn"), isFav, true);
+    }
+    modalCallbacks.onListingUpdated?.(uid);
   });
 
   document.getElementById("modalZoomBtn")?.addEventListener("click", () => {

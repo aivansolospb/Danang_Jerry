@@ -163,22 +163,41 @@ button {
 
 .icon-btn {
   border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: 9px;
-  padding: 0.32rem 0.58rem;
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 0.32rem 0.6rem;
+  min-block-size: 32px;
   cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 500;
+  font-size: 0.78rem;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.28rem;
   text-decoration: none;
   color: var(--text);
   white-space: nowrap;
+  transition: background-color 0.14s, border-color 0.14s, color 0.14s;
 }
 
 .icon-btn:hover {
-  background: var(--surface-2);
+  background: var(--surface);
+  border-color: var(--accent);
+}
+
+.modal-close-btn {
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.fav-btn.fav-active {
+  color: var(--fav);
+  border-color: var(--fav);
+  background: var(--status-rented-bg);
 }
 
 .badge-count {

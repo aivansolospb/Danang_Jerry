@@ -399,6 +399,10 @@ async function bootstrap() {
         onOpenDetail: openDetailModal,
         onOpenStatus: openStatusModal,
         onOpenLightbox: openLightbox,
+        onToggleFav: (uid) => {
+          toggleFavorite(uid);
+          render(true);
+        },
         onBoundsChange: () => render(true),
         onSelectCard: (uid) => {
           const el = document.querySelector(`.card[data-uid="${CSS.escape(uid)}"]`);
