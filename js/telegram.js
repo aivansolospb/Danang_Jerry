@@ -67,6 +67,7 @@ export function initTelegram(onThemeChange) {
   try {
     tg.ready();
     tg.expand?.();
+    tg.disableVerticalSwipes?.();
     applyTelegramThemeParams(tg);
     syncViewportHeight(tg);
 

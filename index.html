@@ -32,12 +32,15 @@
   <link rel="stylesheet" href="./css/map.css">
   <link rel="stylesheet" href="./css/modals.css">
 </head>
-<body data-view="split" data-sheet="peek">
+<body data-view="split" data-sheet="map">
   <header class="topbar">
-    <div class="segmented lang-switch" role="group" aria-label="Language">
-      <button type="button" class="seg-btn" data-lang-btn="en" aria-pressed="true">EN</button>
-      <button type="button" class="seg-btn" data-lang-btn="vi" aria-pressed="false">VI</button>
-      <button type="button" class="seg-btn" data-lang-btn="ru" aria-pressed="false">RU</button>
+    <div class="topbar-left">
+      <div class="segmented lang-switch" role="group" aria-label="Language">
+        <button type="button" class="seg-btn" data-lang-btn="en" aria-pressed="true">EN</button>
+        <button type="button" class="seg-btn" data-lang-btn="vi" aria-pressed="false">VI</button>
+        <button type="button" class="seg-btn" data-lang-btn="ru" aria-pressed="false">RU</button>
+      </div>
+      <a class="dev-watermark" id="devWatermarkLink" href="https://t.me/AI_vansolo" target="_blank" rel="noopener">dev: @AI_vansolo</a>
     </div>
 
     <div class="topbar-actions">
@@ -46,12 +49,6 @@
         <button type="button" class="seg-btn" data-view-btn="map" aria-pressed="false" data-i18n="viewMap">🌍 Map</button>
         <button type="button" class="seg-btn" data-view-btn="grid" aria-pressed="false" data-i18n="viewGrid">📋 Grid</button>
       </div>
-
-      <button type="button" class="icon-btn export-btn" id="exportJsonBtn" data-i18n-title="exportJsonTitle" title="Export updated listings.json" hidden>
-        <span>⬇</span>
-        <span class="btn-label" data-i18n="exportJson">Export JSON</span>
-        <span class="badge-count" id="editsCountBadge" hidden>0</span>
-      </button>
 
       <button type="button" class="icon-btn about-btn" id="aboutBtn" data-i18n-title="aboutBtn" data-i18n-aria="aboutBtn" title="About" aria-label="About">
         <span>ℹ️</span>
@@ -72,6 +69,11 @@
 
       <button type="button" class="icon-btn mobile-only mobile-view-toggle" id="mobileSheetToggleBtn">
         <span id="mobileSheetToggleLabel" data-i18n="showList">📋 List</span>
+      </button>
+
+      <button type="button" class="icon-btn fav-toggle-btn" id="favOnlyBtn" aria-pressed="false">
+        <span>❤️</span>
+        <span class="btn-label" data-i18n="favoritesOnly">Saved</span>
       </button>
 
       <button type="button" class="icon-btn search-toggle-btn" id="toggleSearchBtn" aria-expanded="false" aria-controls="searchDrawer" data-i18n-aria="searchAria">
@@ -100,10 +102,6 @@
 
   <main class="workspace" id="workspace" data-view="split">
     <section class="list-pane" id="listPane" data-i18n-aria="listPaneLabel" aria-label="Property list">
-      <div class="sheet-handle-bar mobile-only" id="sheetHandleBar">
-        <div class="sheet-grabber" aria-hidden="true"></div>
-      </div>
-
       <div class="list-subbar">
         <span id="listSummary" class="list-summary">0 listings</span>
         <div class="list-subbar-actions">
@@ -139,8 +137,6 @@
         <span class="legend-item"><span class="chip-dot" style="background:#0e8a5f"></span> <span data-i18n="roomHouse">House / Villa</span></span>
       </div>
     </section>
-
-    <a class="dev-watermark" id="devWatermarkLink" href="https://t.me/AI_vansolo" target="_blank" rel="noopener">dev: @AI_vansolo</a>
   </main>
 
   <!-- Mobile All Filters Bottom Sheet -->
@@ -169,10 +165,6 @@
             <button type="button" class="chip chip-status" data-status-filter="rented" aria-pressed="false" hidden>
               <span class="status-dot dot-rented"></span>
               <span data-i18n="statusFilterRented">Rented</span>
-            </button>
-            <button type="button" class="chip" id="favOnlyBtn" aria-pressed="false">
-              <span>❤️</span>
-              <span data-i18n="favoritesOnly">Saved</span>
             </button>
           </div>
         </div>

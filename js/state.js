@@ -54,7 +54,7 @@ export const state = {
   sort: "newest",
   selectedUid: null,
   view: "split",
-  sheetState: "peek",
+  sheetState: "map",
   renderLimit: CONFIG.renderBatchSize,
   lang: typeof persisted.lang === "string" ? persisted.lang : null,
   theme: getSavedTheme(),

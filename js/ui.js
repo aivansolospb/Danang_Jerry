@@ -444,7 +444,6 @@ export function syncFilterUI() {
   // Active filter count badge for Filters button
   let activeCount = 0;
   if (state.statusFilter !== "all") activeCount += 1;
-  if (state.favOnly) activeCount += 1;
   if (state.rooms.size) activeCount += state.rooms.size;
   if (state.sources.size) activeCount += state.sources.size;
   if (state.minPrice !== null || state.maxPrice !== null) activeCount += 1;
@@ -459,59 +458,31 @@ export function syncFilterUI() {
 }
 
 export function updateExportBadge() {
-  const count = getEditedCount();
-  const badge = document.getElementById("editsCountBadge");
-  if (!badge) return;
-  badge.textContent = String(count);
-  badge.hidden = count === 0;
+  // Export button intentionally removed
 }
 
 export function setSheetState(nextState) {
-  state.sheetState = nextState;
-  document.body.dataset.sheet = nextState;
+  const mode = nextState === "list" ? "list" : "map";
+  state.sheetState = mode;
+  document.body.dataset.sheet = mode;
+  const toggleBtn = document.getElementById("mobileSheetToggleBtn");
+  if (toggleBtn) toggleBtn.setAttribute("aria-pressed", String(mode === "list"));
   const toggleLabel = document.getElementById("mobileSheetToggleLabel");
   if (toggleLabel) {
-    toggleLabel.textContent = nextState === "peek" ? t("showList") : t("showMap");
+    toggleLabel.textContent = mode === "map" ? t("showList") : t("showMap");
   }
 }
 
-export function initMobileSheet() {
+export function initMobileSheet(onSheetChange = null) {
   const toggleBtn = document.getElementById("mobileSheetToggleBtn");
-  const handleBar = document.getElementById("sheetHandleBar");
-  const listPane = document.getElementById("listPane");
 
-  setSheetState("peek");
+  setSheetState("map");
 
   toggleBtn?.addEventListener("click", () => {
     hapticImpact("light");
-    setSheetState(state.sheetState === "peek" ? "half" : "peek");
-  });
-
-  if (!handleBar || !listPane) return;
-
-  let startY = 0;
-  let dragging = false;
-
-  handleBar.addEventListener("pointerdown", (e) => {
-    startY = e.clientY;
-    dragging = true;
-    handleBar.setPointerCapture(e.pointerId);
-  });
-
-  handleBar.addEventListener("pointerup", (e) => {
-    if (!dragging) return;
-    dragging = false;
-    const dy = e.clientY - startY;
-    if (Math.abs(dy) < 12) {
-      // Tap cycles peek -> half -> full -> peek
-      const next = state.sheetState === "peek" ? "half" : state.sheetState === "half" ? "full" : "peek";
-      setSheetState(next);
-    } else if (dy < -30) {
-      setSheetState(state.sheetState === "peek" ? "half" : "full");
-    } else if (dy > 30) {
-      setSheetState(state.sheetState === "full" ? "half" : "peek");
-    }
-    hapticImpact("light");
+    const next = state.sheetState === "map" ? "list" : "map";
+    setSheetState(next);
+    onSheetChange?.(next);
   });
 }
 

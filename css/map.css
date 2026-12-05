@@ -256,16 +256,12 @@ html[data-theme="dark"] .map-dark-tiles .leaflet-tile-pane {
 @media (max-width: 767px) {
   .map-overlay-ctrl {
     inset-block-start: auto;
-    inset-block-end: calc(86px + env(safe-area-inset-bottom, 0px));
+    inset-block-end: calc(12px + env(safe-area-inset-bottom, 0px));
     inset-inline-start: 10px;
-    max-inline-size: calc(100vw - 140px);
+    max-inline-size: calc(100% - 20px);
   }
 
   .leaflet-top {
-    top: 98px;
-  }
-
-  body[data-search-open="true"] .leaflet-top {
-    top: 146px;
+    top: 0;
   }
 }

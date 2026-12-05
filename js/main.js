@@ -6,7 +6,6 @@ import {
   getTelegramColorScheme,
   getTelegramUserLang,
   hapticImpact,
-  hapticNotification,
   initTelegram,
   openTelegramUrl,
   waitForTelegramReady,
@@ -18,7 +17,6 @@ import {
 } from "./cloud.js";
 import {
   applyCloudState,
-  getEditedCount,
   isAdminMode,
   persistStore,
   saveThemeOverride,
@@ -28,7 +26,6 @@ import {
   toggleFavorite,
 } from "./state.js";
 import {
-  buildExportJson,
   getAllListings,
   getFilteredListings,
   getListingByUid,
@@ -42,9 +39,7 @@ import {
   populateSourceChips,
   renderCards,
   setSheetState,
-  showToast,
   syncFilterUI,
-  updateExportBadge,
 } from "./ui.js";
 import {
   fitMapToListings,
@@ -95,7 +90,6 @@ function applyTheme(schemeOverride = state.theme) {
 
 function render(skipMapRebuild = false) {
   syncFilterUI();
-  updateExportBadge();
 
   const items = getFilteredListings(getMapBounds());
   const totalCount = getAllListings().length;
@@ -139,26 +133,12 @@ function handleZoomToListing(uid) {
   if (!item) return;
   state.selectedUid = uid;
   if (state.view === "grid") setView("split");
-  // Collapse mobile bottom sheet so user clearly sees the map pin & popup
+  // Switch from fullscreen mobile list back to map view so user sees pin & popup
   if (window.innerWidth < 768) {
-    setSheetState("peek");
+    setSheetState("map");
+    invalidateMapSize();
   }
   zoomToListing(item);
-}
-
-function exportListingsJson() {
-  const data = buildExportJson();
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "listings.json";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  hapticNotification("success");
-  showToast(t("exportSuccess", { count: getEditedCount() }));
 }
 
 function wireControls() {
@@ -173,6 +153,7 @@ function wireControls() {
       const nextLang = btn.dataset.langBtn;
       if (nextLang === getLang()) return;
       state.lang = setLang(nextLang);
+      setSheetState(state.sheetState);
       persistStore();
       applyTheme(state.theme);
       refreshOpenModals();
@@ -201,9 +182,6 @@ function wireControls() {
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
     applyTheme(state.theme);
   });
-
-  // Export JSON
-  document.getElementById("exportJsonBtn")?.addEventListener("click", exportListingsJson);
 
   // About modal & unobtrusive developer attribution link
   document.getElementById("aboutBtn")?.addEventListener("click", () => {
@@ -369,8 +347,6 @@ function updateSyncPill() {
 
 function applyRoleUI() {
   const admin = isAdminMode();
-  const exportBtn = document.getElementById("exportJsonBtn");
-  if (exportBtn) exportBtn.hidden = !admin;
   const rentedChip = document.querySelector('[data-status-filter="rented"]');
   if (rentedChip) rentedChip.hidden = !admin;
   if (!admin && state.statusFilter === "rented") {
@@ -395,7 +371,9 @@ async function bootstrap() {
   setSyncStatusListener(updateSyncPill);
 
   // Always bind UI controls first so language, theme, and filters work even if map/data fails
-  initMobileSheet();
+  initMobileSheet((mode) => {
+    if (mode === "map") invalidateMapSize();
+  });
   wireControls();
 
   initModals({
