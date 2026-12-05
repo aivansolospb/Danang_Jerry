@@ -15,7 +15,7 @@
       } catch (e) {}
     })();
   </script>
-  <title>Da Nang Rentals CRM</title>
+  <title>Jerry's Apartments in Da Nang</title>
 
   <!-- Telegram Mini App SDK (non-blocking; safe fallback in standard browsers) -->
   <script async src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -35,7 +35,7 @@
 <body data-view="split" data-sheet="peek">
   <header class="topbar">
     <div class="brand">
-      <h1 data-i18n="appTitle">🏠 Da Nang CRM</h1>
+      <h1 data-i18n="appTitle">🏠 Jerry's Apartments · Da Nang</h1>
       <span class="stats-pill" id="statsPill" data-i18n="loading">Loading…</span>
       <span class="sync-pill" id="syncPill" hidden>☁️</span>
     </div>
@@ -59,7 +59,12 @@
         <span class="badge-count" id="editsCountBadge" hidden>0</span>
       </button>
 
-      <button type="button" class="icon-btn" id="themeBtn" aria-label="Toggle theme">🌙</button>
+      <button type="button" class="icon-btn about-btn" id="aboutBtn" data-i18n-title="aboutBtn" data-i18n-aria="aboutBtn" title="About" aria-label="About">
+        <span>ℹ️</span>
+        <span class="btn-label" data-i18n="aboutBtn">About</span>
+      </button>
+
+      <button type="button" class="icon-btn" id="themeBtn" data-i18n-aria="themeTitle" aria-label="Toggle theme">🌙</button>
     </div>
   </header>
 
@@ -175,7 +180,7 @@
       <div class="list-subbar">
         <span id="listSummary" class="list-summary">0 listings</span>
         <div class="list-subbar-actions">
-          <select id="mobileSortSelect" class="input-sm mobile-only" aria-label="Sort">
+          <select id="mobileSortSelect" class="input-sm mobile-only" data-i18n-aria="sortAria" aria-label="Sort">
             <option value="newest" data-i18n="sortNewest">Newest</option>
             <option value="price_asc" data-i18n="sortPriceAsc">Price ↑</option>
             <option value="price_desc" data-i18n="sortPriceDesc">Price ↓</option>
@@ -202,11 +207,13 @@
         <span class="legend-item"><span class="chip-dot dot-available"></span> <span data-i18n="statusAvailable">Available</span></span>
         <span class="legend-item"><span class="chip-dot dot-available-until"></span> <span data-i18n="statusAvailableUntilShort">Until date</span></span>
         <span class="legend-item"><span class="chip-dot dot-rented"></span> <span data-i18n="statusRented">Rented</span></span>
-        <span class="legend-item"><span class="chip-dot" style="background:#6d28d9"></span> 2–3BR / Duplex</span>
-        <span class="legend-item"><span class="chip-dot" style="background:#0f62fe"></span> 1BR</span>
+        <span class="legend-item"><span class="chip-dot" style="background:#6d28d9"></span> <span data-i18n="legend23BR">2–3BR / Duplex</span></span>
+        <span class="legend-item"><span class="chip-dot" style="background:#0f62fe"></span> <span data-i18n="legend1BR">1BR</span></span>
         <span class="legend-item"><span class="chip-dot" style="background:#0e8a5f"></span> <span data-i18n="roomHouse">House / Villa</span></span>
       </div>
     </section>
+
+    <a class="dev-watermark" id="devWatermarkLink" href="https://t.me/AI_vansolo" target="_blank" rel="noopener">dev: @AI_vansolo</a>
   </main>
 
   <!-- Mobile All Filters Bottom Sheet -->
@@ -323,7 +330,7 @@
           <button type="button" class="icon-btn" id="modalFavBtn">🤍</button>
           <button type="button" class="icon-btn" id="modalZoomBtn" data-i18n="onMap">📍 Map</button>
           <a class="icon-btn btn-tg" id="modalTgLink" href="#" target="_blank" rel="noopener">✈️ Telegram</a>
-          <a class="icon-btn" id="modalMapLink" href="#" target="_blank" rel="noopener">🗺 Maps</a>
+          <a class="icon-btn" id="modalMapLink" href="#" target="_blank" rel="noopener">🗺 <span data-i18n="mapsBtn">Maps</span></a>
           <form method="dialog" style="margin:0">
             <button type="submit" class="icon-btn" data-i18n-aria="close" aria-label="Close">✖</button>
           </form>
@@ -376,6 +383,19 @@
       <button type="button" class="tg-primary-btn" id="authRequestBtn" data-i18n="authGateBtn">🔐 Request Access</button>
     </div>
   </section>
+
+  <!-- About Modal -->
+  <dialog class="status-modal about-modal" id="aboutDialog" closedby="any" aria-labelledby="aboutDialogTitle">
+    <div class="modal-shell">
+      <div class="modal-head">
+        <h2 id="aboutDialogTitle" data-i18n="aboutTitle">About</h2>
+        <form method="dialog" style="margin:0">
+          <button type="submit" class="icon-btn" data-i18n-aria="close" aria-label="Close">✖</button>
+        </form>
+      </div>
+      <div class="status-modal-body" id="aboutDialogBody"></div>
+    </div>
+  </dialog>
 
   <!-- Toast feedback -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

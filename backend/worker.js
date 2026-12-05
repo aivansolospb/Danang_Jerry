@@ -233,6 +233,109 @@ function sanitizeEditPatch(patch) {
   return out;
 }
 
+const BOT_I18N = {
+  en: {
+    openAppBtn: "🏠 Jerry's Apartments · Da Nang",
+    adminWelcome: "🏠 Jerry's Apartments in Da Nang — Admin panel is ready:",
+    clientWelcome:
+      "🏠 Jerry's Apartments in Da Nang\n" +
+      "Căn hộ của Jerry tại Đà Nẵng · Апартаменты Джерри в Дананге\n\n" +
+      "🇬🇧 Open the interactive map of available rentals in Da Nang:\n" +
+      "🇻🇳 Mở bản đồ các căn hộ & nhà cho thuê tại Đà Nẵng:\n" +
+      "🇷🇺 Откройте интерактивную карту свободных квартир в Дананге:",
+    alreadyAdmin: "✅ You are already authorized as an admin.",
+    requestSent: "⏳ Admin access request has been sent to the owner.",
+    accessRequestHdr: "🔔 Admin access request for Jerry's Apartments in Da Nang:",
+    approveBtn: "✅ Approve",
+    rejectBtn: "❌ Reject",
+    ownerOnly: "Only the owner can manage admin access.",
+    grantedToast: "Access granted!",
+    grantedEdit: "✅ Access granted:",
+    grantedUserMsg: "✅ The owner approved your admin access to Jerry's Apartments in Da Nang!",
+    rejectedToast: "Rejected",
+    rejectedEdit: "❌ Request rejected:",
+    revokedToast: "Removed",
+    revokedEdit: "🗑 Access removed for ID",
+    adminsEmpty: "👑 Owner: ID {ownerId}\nNo additional admins yet.",
+    adminsHeader: "👑 Owner: ID {ownerId}\n👥 Admins ({count}):",
+    revokeBtn: "🗑 Remove",
+    noAppUrlAdmin: "✅ Authorized as admin. Set APP_URL in wrangler.toml.",
+    noAppUrlClient: "🏠 Catalog opening soon (set APP_URL in wrangler.toml).",
+  },
+  vi: {
+    openAppBtn: "🏠 Căn hộ Jerry · Đà Nẵng",
+    adminWelcome: "🏠 Căn hộ của Jerry tại Đà Nẵng — Bảng quản trị đã sẵn sàng:",
+    clientWelcome:
+      "🏠 Jerry's Apartments in Da Nang\n" +
+      "Căn hộ của Jerry tại Đà Nẵng · Апартаменты Джерри в Дананге\n\n" +
+      "🇻🇳 Mở bản đồ các căn hộ & nhà đang trống tại Đà Nẵng:\n" +
+      "🇬🇧 Open the interactive map of available rentals in Da Nang:\n" +
+      "🇷🇺 Откройте интерактивную карту свободных квартир в Дананге:",
+    alreadyAdmin: "✅ Bạn đã có quyền quản trị viên.",
+    requestSent: "⏳ Yêu cầu quyền quản trị đã được gửi tới chủ sở hữu.",
+    accessRequestHdr: "🔔 Yêu cầu quyền admin cho Căn hộ Jerry tại Đà Nẵng:",
+    approveBtn: "✅ Duyệt",
+    rejectBtn: "❌ Từ chối",
+    ownerOnly: "Chỉ chủ sở hữu mới có thể quản lý quyền truy cập.",
+    grantedToast: "Đã cấp quyền!",
+    grantedEdit: "✅ Đã cấp quyền:",
+    grantedUserMsg: "✅ Chủ sở hữu đã duyệt quyền quản trị cho Căn hộ của Jerry tại Đà Nẵng!",
+    rejectedToast: "Đã từ chối",
+    rejectedEdit: "❌ Đã từ chối yêu cầu:",
+    revokedToast: "Đã xóa",
+    revokedEdit: "🗑 Đã thu hồi quyền của ID",
+    adminsEmpty: "👑 Chủ sở hữu: ID {ownerId}\nChưa có admin phụ.",
+    adminsHeader: "👑 Chủ sở hữu: ID {ownerId}\n👥 Admin ({count}):",
+    revokeBtn: "🗑 Thu hồi",
+    noAppUrlAdmin: "✅ Đã xác thực admin. Hãy đặt APP_URL trong wrangler.toml.",
+    noAppUrlClient: "🏠 Danh mục sắp mở (hãy đặt APP_URL trong wrangler.toml).",
+  },
+  ru: {
+    openAppBtn: "🏠 Апартаменты Джерри · Дананг",
+    adminWelcome: "🏠 Апартаменты Джерри в Дананге — панель администратора готова:",
+    clientWelcome:
+      "🏠 Апартаменты Джерри в Дананге\n" +
+      "Jerry's Apartments in Da Nang · Căn hộ của Jerry tại Đà Nẵng\n\n" +
+      "🇷🇺 Откройте интерактивную карту свободных квартир и вилл в Дананге:\n" +
+      "🇬🇧 Open the interactive map of available rentals in Da Nang:\n" +
+      "🇻🇳 Mở bản đồ các căn hộ & nhà đang trống tại Đà Nẵng:",
+    alreadyAdmin: "✅ Вы уже авторизованы как администратор.",
+    requestSent: "⏳ Запрос на права администратора отправлен владельцу.",
+    accessRequestHdr: "🔔 Запрос доступа админа (Апартаменты Джерри в Дананге):",
+    approveBtn: "✅ Одобрить",
+    rejectBtn: "❌ Отклонить",
+    ownerOnly: "Только владелец может управлять доступом.",
+    grantedToast: "Доступ выдан!",
+    grantedEdit: "✅ Доступ выдан:",
+    grantedUserMsg: "✅ Владелец подтвердил ваш доступ к админ-панели «Апартаменты Джерри в Дананге»!",
+    rejectedToast: "Отклонено",
+    rejectedEdit: "❌ Запрос отклонён:",
+    revokedToast: "Удалено",
+    revokedEdit: "🗑 Доступ удалён для ID",
+    adminsEmpty: "👑 Владелец: ID {ownerId}\nДополнительных админов пока нет.",
+    adminsHeader: "👑 Владелец: ID {ownerId}\n👥 Админы ({count}):",
+    revokeBtn: "🗑 Удалить",
+    noAppUrlAdmin: "✅ Вы авторизованы как администратор. Укажите APP_URL в wrangler.toml.",
+    noAppUrlClient: "🏠 Каталог скоро откроется (укажите APP_URL в wrangler.toml).",
+  },
+};
+
+function normalizeBotLang(code) {
+  const lower = String(code || "").toLowerCase().slice(0, 2);
+  if (lower === "ru" || lower === "uk" || lower === "be") return "ru";
+  if (lower === "vi") return "vi";
+  return "en";
+}
+
+function bt(lang, key, params = {}) {
+  const dict = BOT_I18N[lang] || BOT_I18N.en;
+  let str = dict[key] ?? BOT_I18N.en[key] ?? key;
+  for (const [k, v] of Object.entries(params)) {
+    str = str.replaceAll(`{${k}}`, String(v));
+  }
+  return str;
+}
+
 async function sendAccessRequestToOwner(env, user) {
   const ownerId = Number(env.OWNER_TG_ID);
   if (!ownerId) return;
@@ -243,27 +346,29 @@ async function sendAccessRequestToOwner(env, user) {
     username: user.username || "",
     first_name: user.first_name || "",
     last_name: user.last_name || "",
+    language_code: user.language_code || "",
     requested_at: new Date().toISOString(),
   };
   await kvPutJson(env, KV_PENDING_KEY, pending);
 
+  const reqLang = normalizeBotLang(user.language_code);
   await tgApi(env.BOT_TOKEN, "sendMessage", {
     chat_id: ownerId,
-    text: `🔔 Запрос доступа в Da Nang CRM:\n${formatUserLabel(user)}`,
+    text: `${bt(reqLang, "accessRequestHdr")}\n${formatUserLabel(user)}`,
     reply_markup: {
       inline_keyboard: [[
-        { text: "✅ Одобрить", callback_data: `approve:${user.id}` },
-        { text: "❌ Отклонить", callback_data: `reject:${user.id}` },
+        { text: bt("en", "approveBtn") + " / Одобрить", callback_data: `approve:${user.id}` },
+        { text: bt("en", "rejectBtn") + " / Отклонить", callback_data: `reject:${user.id}` },
       ]],
     },
   });
 }
 
-function miniAppButton(env) {
+function miniAppButton(env, lang = "en") {
   return {
     inline_keyboard: [[
       {
-        text: "🚀 Открыть Da Nang CRM",
+        text: bt(lang, "openAppBtn"),
         web_app: { url: env.APP_URL },
       },
     ]],
@@ -285,10 +390,11 @@ async function handleTelegramWebhook(request, env) {
   if (update.callback_query) {
     const cq = update.callback_query;
     const fromId = Number(cq.from?.id);
+    const cqLang = normalizeBotLang(cq.from?.language_code);
     if (fromId !== ownerId) {
       await tgApi(env.BOT_TOKEN, "answerCallbackQuery", {
         callback_query_id: cq.id,
-        text: "Только владелец может управлять доступом.",
+        text: bt(cqLang, "ownerOnly"),
         show_alert: true,
       });
       return new Response("ok");
@@ -317,15 +423,16 @@ async function handleTelegramWebhook(request, env) {
       await tgApi(env.BOT_TOKEN, "editMessageText", {
         chat_id: cq.message.chat.id,
         message_id: cq.message.message_id,
-        text: `✅ Доступ выдан: ${formatUserLabel(reqUser)}`,
+        text: `${bt(cqLang, "grantedEdit")} ${formatUserLabel(reqUser)}`,
       });
-      await tgApi(env.BOT_TOKEN, "answerCallbackQuery", { callback_query_id: cq.id, text: "Доступ выдан!" });
+      await tgApi(env.BOT_TOKEN, "answerCallbackQuery", { callback_query_id: cq.id, text: bt(cqLang, "grantedToast") });
 
       if (env.APP_URL) {
+        const targetLang = normalizeBotLang(reqUser.language_code);
         await tgApi(env.BOT_TOKEN, "sendMessage", {
           chat_id: targetId,
-          text: "✅ Владелец подтвердил ваш доступ к админ-панели Da Nang CRM!",
-          reply_markup: miniAppButton(env),
+          text: bt(targetLang, "grantedUserMsg"),
+          reply_markup: miniAppButton(env, targetLang),
         });
       }
     } else if (action === "reject" && targetId) {
@@ -336,26 +443,27 @@ async function handleTelegramWebhook(request, env) {
       await tgApi(env.BOT_TOKEN, "editMessageText", {
         chat_id: cq.message.chat.id,
         message_id: cq.message.message_id,
-        text: `❌ Запрос отклонён: ${formatUserLabel(reqUser)}`,
+        text: `${bt(cqLang, "rejectedEdit")} ${formatUserLabel(reqUser)}`,
       });
-      await tgApi(env.BOT_TOKEN, "answerCallbackQuery", { callback_query_id: cq.id, text: "Отклонено" });
+      await tgApi(env.BOT_TOKEN, "answerCallbackQuery", { callback_query_id: cq.id, text: bt(cqLang, "rejectedToast") });
     } else if (action === "revoke" && targetId && targetId !== ownerId) {
       const nextAdmins = admins.filter((a) => Number(a.id) !== targetId);
       await kvPutJson(env, KV_ADMINS_KEY, nextAdmins);
       await tgApi(env.BOT_TOKEN, "editMessageText", {
         chat_id: cq.message.chat.id,
         message_id: cq.message.message_id,
-        text: `🗑 Доступ удалён для ID ${targetId}`,
+        text: `${bt(cqLang, "revokedEdit")} ${targetId}`,
       });
-      await tgApi(env.BOT_TOKEN, "answerCallbackQuery", { callback_query_id: cq.id, text: "Удалено" });
+      await tgApi(env.BOT_TOKEN, "answerCallbackQuery", { callback_query_id: cq.id, text: bt(cqLang, "revokedToast") });
     }
     return new Response("ok");
   }
 
-  // 2. Handle bot messages (/start, /admins)
+  // 2. Handle bot messages (/start, /admins, /admin_request)
   const msg = update.message;
   if (!msg?.from) return new Response("ok");
   const user = msg.from;
+  const userLang = normalizeBotLang(user.language_code);
   const text = String(msg.text || "").trim();
   const { allowed, isOwner } = await isAuthorizedAdmin(env, user.id);
 
@@ -364,16 +472,16 @@ async function handleTelegramWebhook(request, env) {
     if (!admins.length) {
       await tgApi(env.BOT_TOKEN, "sendMessage", {
         chat_id: user.id,
-        text: `👑 Владелец: ID ${ownerId}\nДополнительных админов пока нет.`,
+        text: bt(userLang, "adminsEmpty", { ownerId }),
       });
     } else {
       const buttons = admins.map((a) => ([{
-        text: `🗑 Удалить ${a.first_name || a.username || a.id}`,
+        text: `${bt(userLang, "revokeBtn")} ${a.first_name || a.username || a.id}`,
         callback_data: `revoke:${a.id}`,
       }]));
       await tgApi(env.BOT_TOKEN, "sendMessage", {
         chat_id: user.id,
-        text: `👑 Владелец: ID ${ownerId}\n👥 Админы (${admins.length}):\n` + admins.map((a) => `• ${formatUserLabel(a)}`).join("\n"),
+        text: `${bt(userLang, "adminsHeader", { ownerId, count: admins.length })}\n` + admins.map((a) => `• ${formatUserLabel(a)}`).join("\n"),
         reply_markup: { inline_keyboard: buttons },
       });
     }
@@ -384,15 +492,15 @@ async function handleTelegramWebhook(request, env) {
     if (allowed) {
       await tgApi(env.BOT_TOKEN, "sendMessage", {
         chat_id: user.id,
-        text: "✅ Вы уже авторизованы как администратор.",
-        reply_markup: env.APP_URL ? miniAppButton(env) : undefined,
+        text: bt(userLang, "alreadyAdmin"),
+        reply_markup: env.APP_URL ? miniAppButton(env, userLang) : undefined,
       });
       return new Response("ok");
     }
     await sendAccessRequestToOwner(env, user);
     await tgApi(env.BOT_TOKEN, "sendMessage", {
       chat_id: user.id,
-      text: "⏳ Запрос на права администратора отправлен владельцу.",
+      text: bt(userLang, "requestSent"),
     });
     return new Response("ok");
   }
@@ -401,17 +509,13 @@ async function handleTelegramWebhook(request, env) {
   if (env.APP_URL) {
     await tgApi(env.BOT_TOKEN, "sendMessage", {
       chat_id: user.id,
-      text: allowed
-        ? "🏠 Панель администратора Da Nang CRM готова:"
-        : "🏠 Добро пожаловать! Откройте карту свободных квартир в Дананге:",
-      reply_markup: miniAppButton(env),
+      text: allowed ? bt(userLang, "adminWelcome") : bt(userLang, "clientWelcome"),
+      reply_markup: miniAppButton(env, userLang),
     });
   } else {
     await tgApi(env.BOT_TOKEN, "sendMessage", {
       chat_id: user.id,
-      text: allowed
-        ? "✅ Вы авторизованы как администратор. Укажите APP_URL в wrangler.toml."
-        : "🏠 Каталог скоро откроется (укажите APP_URL в wrangler.toml).",
+      text: allowed ? bt(userLang, "noAppUrlAdmin") : bt(userLang, "noAppUrlClient"),
     });
   }
   return new Response("ok");

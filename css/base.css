@@ -325,18 +325,44 @@ button {
 
   .topbar {
     padding: 0.38rem 0.6rem;
-    gap: 0.35rem;
+    gap: 0.3rem;
+    flex-wrap: nowrap;
+  }
+
+  .brand {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
   }
 
   .brand h1 {
-    font-size: 0.88rem;
+    font-size: 0.82rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+  }
+
+  .lang-switch .seg-btn {
+    padding: 0.22rem 0.38rem;
+    font-size: 0.72rem;
+  }
+
+  .topbar .icon-btn {
+    padding: 0.28rem 0.44rem;
+    font-size: 0.78rem;
   }
 
   .stats-pill {
     display: none;
   }
 
-  .export-btn .btn-label {
+  .export-btn .btn-label,
+  .about-btn .btn-label {
     display: none;
   }
 
@@ -438,5 +464,51 @@ button {
 
   .list-subbar {
     padding: 0.28rem 0.75rem 0.45rem;
+  }
+}
+
+/* Unobtrusive bottom-right developer attribution */
+.dev-watermark {
+  position: fixed;
+  inset-block-end: 24px;
+  inset-inline-end: 10px;
+  z-index: 520;
+  font-size: 0.69rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.14rem 0.52rem;
+  text-decoration: none;
+  opacity: 0.82;
+  transition: opacity 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.dev-watermark:hover {
+  opacity: 1;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+body[data-view="grid"] .dev-watermark {
+  inset-block-end: 12px;
+  inset-inline-end: 12px;
+}
+
+@media (max-width: 767px) {
+  .dev-watermark {
+    font-size: 0.66rem;
+    inset-block-end: calc(86px + env(safe-area-inset-bottom, 0px));
+    inset-inline-end: 10px;
+    z-index: 660;
+  }
+
+  body[data-sheet="half"] .dev-watermark,
+  body[data-sheet="full"] .dev-watermark {
+    inset-block-end: calc(8px + env(safe-area-inset-bottom, 0px));
+    z-index: 710;
   }
 }

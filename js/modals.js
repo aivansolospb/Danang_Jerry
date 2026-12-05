@@ -32,6 +32,7 @@ const featureDialog = document.getElementById("featureDialog");
 const areaDialog = document.getElementById("areaDialog");
 const detailDialog = document.getElementById("detailDialog");
 const lightboxDialog = document.getElementById("lightboxDialog");
+const aboutDialog = document.getElementById("aboutDialog");
 
 let modalCallbacks = {};
 let currentDetailUid = null;
@@ -43,6 +44,8 @@ let lbState = { item: null, idx: 0 };
 function syncTelegramBackButton() {
   if (lightboxDialog?.open) {
     setBackButton(true, () => lightboxDialog.close());
+  } else if (aboutDialog?.open) {
+    setBackButton(true, () => aboutDialog.close());
   } else if (areaDialog?.open) {
     setBackButton(true, () => areaDialog.close());
   } else if (featureDialog?.open) {
@@ -505,7 +508,7 @@ function renderLightbox() {
   dotsEl.innerHTML = item.media
     .map(
       (it, i) => `
-        <button type="button" class="lb-dot-btn" data-dot-idx="${i}" aria-current="${i === idx}" aria-label="Photo ${i + 1}">
+        <button type="button" class="lb-dot-btn" data-dot-idx="${i}" aria-current="${i === idx}" aria-label="${escapeHtml(t("photoAria", { n: i + 1 }))}">
           <img src="${escapeHtml(it.u)}" alt="" referrerpolicy="no-referrer">
         </button>
       `
@@ -686,6 +689,62 @@ export function openAreaModal(uid) {
   syncTelegramBackButton();
 }
 
+export function renderAboutContent() {
+  const body = document.getElementById("aboutDialogBody");
+  if (!body) return;
+  const jerryUrl = `https://t.me/${CONFIG.jerryTelegram}`;
+  const devUrl = "https://t.me/AI_vansolo";
+  const modeLabel = isAdminMode() ? t("aboutModeAdmin") : t("aboutModeClient");
+
+  body.innerHTML = `
+    <div class="about-card">
+      <div class="about-hero">
+        <h3>🏠 ${escapeHtml(t("aboutAppName"))}</h3>
+        <p>${escapeHtml(t("aboutAppDesc"))}</p>
+      </div>
+
+      <div class="about-rows">
+        <div class="about-row">
+          <div class="about-row-meta">
+            <span class="about-row-label">${escapeHtml(t("aboutRealtorLabel"))}</span>
+            <strong>${escapeHtml(t("aboutJerryRole"))}</strong>
+          </div>
+          <a class="icon-btn btn-tg" href="${escapeHtml(jerryUrl)}" target="_blank" rel="noopener" data-about-tg="${escapeHtml(jerryUrl)}">💬 @${escapeHtml(CONFIG.jerryTelegram)}</a>
+        </div>
+
+        <div class="about-row">
+          <div class="about-row-meta">
+            <span class="about-row-label">${escapeHtml(t("aboutDevLabel"))}</span>
+            <strong>@AI_vansolo</strong>
+            <span class="about-row-sub">${escapeHtml(t("aboutDevRole"))}</span>
+          </div>
+          <a class="icon-btn" href="${devUrl}" target="_blank" rel="noopener" data-about-tg="${devUrl}">✈️ @AI_vansolo</a>
+        </div>
+      </div>
+
+      <div class="about-footer-meta">
+        <span>${escapeHtml(t("aboutModeLabel"))}: <strong>${escapeHtml(modeLabel)}</strong></span>
+        <span>${escapeHtml(t("aboutLangHint"))}</span>
+      </div>
+    </div>
+  `;
+
+  body.querySelectorAll("[data-about-tg]").forEach((link) => {
+    link.addEventListener("click", (e) => {
+      e.preventDefault();
+      hapticImpact("light");
+      openTelegramUrl(link.dataset.aboutTg);
+    });
+  });
+}
+
+export function openAboutModal() {
+  if (!aboutDialog) return;
+  renderAboutContent();
+  if (!aboutDialog.open) aboutDialog.showModal();
+  syncTelegramBackButton();
+}
+
 export function refreshOpenModals() {
   if (detailDialog?.open && currentDetailUid) {
     renderDetailContent(getListingByUid(currentDetailUid));
@@ -702,12 +761,15 @@ export function refreshOpenModals() {
   if (lightboxDialog?.open) {
     renderLightbox();
   }
+  if (aboutDialog?.open) {
+    renderAboutContent();
+  }
 }
 
 export function initModals(callbacks = {}) {
   modalCallbacks = callbacks;
 
-  [filtersDialog, statusDialog, featureDialog, areaDialog, detailDialog, lightboxDialog].forEach(setupDialogLightDismiss);
+  [filtersDialog, statusDialog, featureDialog, areaDialog, detailDialog, lightboxDialog, aboutDialog].forEach(setupDialogLightDismiss);
 
   document.getElementById("modalFavBtn")?.addEventListener("click", () => {
     if (!currentDetailUid) return;

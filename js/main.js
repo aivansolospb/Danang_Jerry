@@ -8,6 +8,7 @@ import {
   hapticImpact,
   hapticNotification,
   initTelegram,
+  openTelegramUrl,
   waitForTelegramReady,
 } from "./telegram.js";
 import {
@@ -55,6 +56,7 @@ import {
 } from "./map.js";
 import {
   initModals,
+  openAboutModal,
   openDetailModal,
   openFeatureModal,
   openFiltersSheet,
@@ -202,6 +204,17 @@ function wireControls() {
 
   // Export JSON
   document.getElementById("exportJsonBtn")?.addEventListener("click", exportListingsJson);
+
+  // About modal & unobtrusive developer attribution link
+  document.getElementById("aboutBtn")?.addEventListener("click", () => {
+    hapticImpact("light");
+    openAboutModal();
+  });
+  document.getElementById("devWatermarkLink")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    hapticImpact("light");
+    openTelegramUrl("https://t.me/AI_vansolo");
+  });
 
   // Mobile All Filters Bottom Sheet
   document.getElementById("openFiltersBtn")?.addEventListener("click", () => {
@@ -431,10 +444,10 @@ async function bootstrap() {
   } catch (err) {
     console.error(err);
     const pill = document.getElementById("statsPill");
-    if (pill) pill.textContent = "Data error";
+    if (pill) pill.textContent = t("dataError");
     const listEl = document.getElementById("cardsList");
     if (listEl) {
-      listEl.innerHTML = `<div class="empty-state">Error loading data: ${err?.message || err}</div>`;
+      listEl.innerHTML = `<div class="empty-state">${t("dataLoadError", { msg: err?.message || err })}</div>`;
     }
   }
 }
