@@ -159,14 +159,19 @@ html[data-theme="dark"] .map-dark-tiles .leaflet-tile-pane {
   box-shadow: 0 0 0 2px #e11d48, 0 3px 10px rgba(0, 0, 0, 0.38);
 }
 
-/* Dark theme Leaflet controls */
-html[data-theme="dark"] .leaflet-control-layers,
-html[data-theme="dark"] .leaflet-bar a,
-html[data-theme="dark"] .leaflet-popup-content-wrapper,
-html[data-theme="dark"] .leaflet-popup-tip {
-  background: var(--surface);
-  color: var(--text);
-  border-color: var(--border);
+/* Dark & Light theme Leaflet controls */
+.leaflet-control-layers,
+.leaflet-bar a,
+.leaflet-control-attribution,
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+
+.leaflet-control-attribution a {
+  color: var(--accent) !important;
 }
 
 /* Map Popup */
@@ -253,9 +258,14 @@ html[data-theme="dark"] .leaflet-popup-tip {
     inset-block-start: auto;
     inset-block-end: calc(86px + env(safe-area-inset-bottom, 0px));
     inset-inline-start: 10px;
+    max-inline-size: calc(100vw - 140px);
   }
 
   .leaflet-top {
-    top: 112px;
+    top: 98px;
+  }
+
+  body[data-search-open="true"] .leaflet-top {
+    top: 146px;
   }
 }

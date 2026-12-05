@@ -53,6 +53,13 @@ export async function waitForTelegramReady() {
   });
 }
 
+function syncViewportHeight(tg) {
+  const h = tg?.viewportStableHeight || tg?.viewportHeight;
+  if (Number.isFinite(h) && h > 200) {
+    document.documentElement.style.setProperty("--app-height", `${Math.round(h)}px`);
+  }
+}
+
 export function initTelegram(onThemeChange) {
   const tg = getWebApp();
   if (!tg) return;
@@ -61,7 +68,9 @@ export function initTelegram(onThemeChange) {
     tg.ready();
     tg.expand?.();
     applyTelegramThemeParams(tg);
+    syncViewportHeight(tg);
 
+    tg.onEvent?.("viewportChanged", () => syncViewportHeight(tg));
     tg.onEvent?.("themeChanged", () => {
       applyTelegramThemeParams(tg);
       onThemeChange?.(tg.colorScheme || null);

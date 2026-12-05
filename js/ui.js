@@ -366,7 +366,6 @@ export function renderCards(filteredItems, totalCount, onLoadMore) {
 export function populateSourceChips(sourceCounts) {
   const hideSingle = sourceCounts.length <= 1;
   const containers = [
-    document.getElementById("sourceGroup"),
     document.getElementById("mobileSourceGroup"),
   ].filter(Boolean);
 
@@ -380,9 +379,7 @@ export function populateSourceChips(sourceCounts) {
     container.hidden = false;
     if (section) section.hidden = false;
 
-    const label = container.querySelector(".ctrl-label");
     container.replaceChildren();
-    if (label) container.appendChild(label);
 
     for (const [src, cnt] of sourceCounts) {
       const btn = document.createElement("button");
@@ -427,23 +424,27 @@ export function syncFilterUI() {
     const el = document.getElementById(id);
     if (el) el.value = val ?? "";
   };
-  setVal("minPrice", state.minPrice);
-  setVal("maxPrice", state.maxPrice);
   setVal("mobileMinPrice", state.minPrice);
   setVal("mobileMaxPrice", state.maxPrice);
   setVal("searchInput", state.search);
   setVal("sortSelect", state.sort);
   setVal("mobileSortSelect", state.sort);
 
-  const chk1 = document.getElementById("includeUnknownTermChk");
-  if (chk1) chk1.checked = state.includeUnknownTerm;
   const chk2 = document.getElementById("mobileIncludeUnknownTermChk");
   if (chk2) chk2.checked = state.includeUnknownTerm;
   const boundsChk = document.getElementById("mapBoundsChk");
   if (boundsChk) boundsChk.checked = state.mapBoundsOnly;
 
-  // Active filter count badge for mobile "All Filters" button
+  const hasQuery = Boolean(state.search && state.search.trim());
+  const searchBtn = document.getElementById("toggleSearchBtn");
+  if (searchBtn) searchBtn.dataset.hasQuery = String(hasQuery);
+  const searchDot = document.getElementById("searchActiveDot");
+  if (searchDot) searchDot.hidden = !hasQuery;
+
+  // Active filter count badge for Filters button
   let activeCount = 0;
+  if (state.statusFilter !== "all") activeCount += 1;
+  if (state.favOnly) activeCount += 1;
   if (state.rooms.size) activeCount += state.rooms.size;
   if (state.sources.size) activeCount += state.sources.size;
   if (state.minPrice !== null || state.maxPrice !== null) activeCount += 1;

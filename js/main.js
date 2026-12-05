@@ -216,14 +216,41 @@ function wireControls() {
     openTelegramUrl("https://t.me/AI_vansolo");
   });
 
-  // Mobile All Filters Bottom Sheet
+  // All Filters Sheet / Modal
   document.getElementById("openFiltersBtn")?.addEventListener("click", () => {
     hapticImpact("light");
     openFiltersSheet();
   });
 
+  // Expandable Search Drawer
+  const searchDrawer = document.getElementById("searchDrawer");
+  const toggleSearchBtn = document.getElementById("toggleSearchBtn");
+  const searchInput = document.getElementById("searchInput");
+  const setSearchDrawerOpen = (open) => {
+    if (!searchDrawer || !toggleSearchBtn) return;
+    searchDrawer.hidden = !open;
+    toggleSearchBtn.setAttribute("aria-expanded", String(open));
+    document.body.dataset.searchOpen = String(open);
+    if (open) {
+      setTimeout(() => searchInput?.focus(), 20);
+    }
+  };
+  toggleSearchBtn?.addEventListener("click", () => {
+    hapticImpact("light");
+    setSearchDrawerOpen(searchDrawer?.hidden ?? true);
+  });
+  document.getElementById("closeSearchBtn")?.addEventListener("click", () => {
+    hapticImpact("light");
+    if (state.search) {
+      state.search = "";
+      state.renderLimit = CONFIG.renderBatchSize;
+      render();
+    }
+    setSearchDrawerOpen(false);
+  });
+
   // Search input
-  document.getElementById("searchInput")?.addEventListener("input", (e) => {
+  searchInput?.addEventListener("input", (e) => {
     state.search = e.target.value;
     state.renderLimit = CONFIG.renderBatchSize;
     render();
@@ -303,8 +330,6 @@ function wireControls() {
       render();
     });
   };
-  bindPriceInput("minPrice", "minPrice");
-  bindPriceInput("maxPrice", "maxPrice");
   bindPriceInput("mobileMinPrice", "minPrice");
   bindPriceInput("mobileMaxPrice", "maxPrice");
 
@@ -315,7 +340,6 @@ function wireControls() {
       render();
     });
   };
-  bindUnknownChk("includeUnknownTermChk");
   bindUnknownChk("mobileIncludeUnknownTermChk");
 
   const bindSort = (id) => {
@@ -339,19 +363,8 @@ function wireControls() {
   document.getElementById("sheetResetFiltersBtn")?.addEventListener("click", resetAllFilters);
 }
 
-function updateSyncPill(status) {
-  const pill = document.getElementById("syncPill");
-  if (!pill) return;
-  if (!isCloudEnabled() || (!isAdminMode() && !hasTelegramAuth())) {
-    pill.hidden = true;
-    return;
-  }
-  pill.hidden = false;
-  pill.dataset.sync = status;
-  if (status === "synced") pill.textContent = t("syncSynced");
-  else if (status === "saving") pill.textContent = t("syncSaving");
-  else if (status === "error") pill.textContent = t("syncError");
-  else pill.textContent = t("syncLocal");
+function updateSyncPill() {
+  // Sync pill intentionally removed from header for a cleaner UI
 }
 
 function applyRoleUI() {

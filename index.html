@@ -34,10 +34,10 @@
 </head>
 <body data-view="split" data-sheet="peek">
   <header class="topbar">
-    <div class="brand">
-      <h1 data-i18n="appTitle">🏠 Jerry's Apartments · Da Nang</h1>
-      <span class="stats-pill" id="statsPill" data-i18n="loading">Loading…</span>
-      <span class="sync-pill" id="syncPill" hidden>☁️</span>
+    <div class="segmented lang-switch" role="group" aria-label="Language">
+      <button type="button" class="seg-btn" data-lang-btn="en" aria-pressed="true">EN</button>
+      <button type="button" class="seg-btn" data-lang-btn="vi" aria-pressed="false">VI</button>
+      <button type="button" class="seg-btn" data-lang-btn="ru" aria-pressed="false">RU</button>
     </div>
 
     <div class="topbar-actions">
@@ -47,13 +47,7 @@
         <button type="button" class="seg-btn" data-view-btn="grid" aria-pressed="false" data-i18n="viewGrid">📋 Grid</button>
       </div>
 
-      <div class="segmented lang-switch" role="group" aria-label="Language">
-        <button type="button" class="seg-btn" data-lang-btn="en" aria-pressed="true">EN</button>
-        <button type="button" class="seg-btn" data-lang-btn="vi" aria-pressed="false">VI</button>
-        <button type="button" class="seg-btn" data-lang-btn="ru" aria-pressed="false">RU</button>
-      </div>
-
-      <button type="button" class="icon-btn export-btn" id="exportJsonBtn" data-i18n-title="exportJsonTitle" title="Export updated listings.json">
+      <button type="button" class="icon-btn export-btn" id="exportJsonBtn" data-i18n-title="exportJsonTitle" title="Export updated listings.json" hidden>
         <span>⬇</span>
         <span class="btn-label" data-i18n="exportJson">Export JSON</span>
         <span class="badge-count" id="editsCountBadge" hidden>0</span>
@@ -70,11 +64,7 @@
 
   <search class="filters-bar" id="filtersBar" data-i18n-aria="filtersLabel" aria-label="Property filters">
     <div class="filters-primary-row">
-      <div class="search-input-wrap">
-        <input id="searchInput" class="input-sm input-search" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Street, building, chat…" data-i18n-aria="searchAria" aria-label="Search">
-      </div>
-
-      <button type="button" class="icon-btn mobile-only all-filters-btn" id="openFiltersBtn">
+      <button type="button" class="icon-btn all-filters-btn" id="openFiltersBtn">
         <span>⚙️</span>
         <span data-i18n="allFilters">Filters</span>
         <span class="badge-count" id="activeFiltersBadge" hidden>0</span>
@@ -83,80 +73,12 @@
       <button type="button" class="icon-btn mobile-only mobile-view-toggle" id="mobileSheetToggleBtn">
         <span id="mobileSheetToggleLabel" data-i18n="showList">📋 List</span>
       </button>
-    </div>
 
-    <!-- Quick status filter chips (visible on both Mobile & Desktop) -->
-    <div class="filters-scroll-row">
-      <div class="ctrl-group" id="statusGroup">
-        <span class="ctrl-label desktop-only" data-i18n="filterStatus">Status:</span>
-        <button type="button" class="chip chip-status" data-status-filter="all" aria-pressed="true" data-i18n="statusFilterAll">All</button>
-        <button type="button" class="chip chip-status" data-status-filter="available" aria-pressed="false">
-          <span class="status-dot dot-available"></span>
-          <span data-i18n="statusFilterAvailable">Available now</span>
-        </button>
-        <button type="button" class="chip chip-status" data-status-filter="soon" aria-pressed="false">
-          <span class="status-dot dot-soon"></span>
-          <span data-i18n="statusFilterSoon">Freeing ≤14d</span>
-        </button>
-        <button type="button" class="chip chip-status" data-status-filter="rented" aria-pressed="false">
-          <span class="status-dot dot-rented"></span>
-          <span data-i18n="statusFilterRented">Rented</span>
-        </button>
-      </div>
-
-      <div class="ctrl-group">
-        <button type="button" class="chip" id="favOnlyBtn" aria-pressed="false">
-          <span>❤️</span>
-          <span data-i18n="favoritesOnly">Saved</span>
-        </button>
-      </div>
-
-      <div class="ctrl-group desktop-only" id="roomGroup">
-        <span class="ctrl-label" data-i18n="filterType">Type:</span>
-        <button type="button" class="chip" data-room="3BR" aria-pressed="false" data-i18n="room3BR">3 bedroom</button>
-        <button type="button" class="chip" data-room="2BR" aria-pressed="false" data-i18n="room2BR">2 bedroom</button>
-        <button type="button" class="chip" data-room="1BR" aria-pressed="false" data-i18n="room1BR">1 bedroom</button>
-        <button type="button" class="chip" data-room="Duplex" aria-pressed="false" data-i18n="roomDuplex">Duplex</button>
-        <button type="button" class="chip" data-room="Penthouse" aria-pressed="false" data-i18n="roomPenthouse">Penthouse</button>
-        <button type="button" class="chip" data-room="House/Villa" aria-pressed="false" data-i18n="roomHouse">House / Villa</button>
-        <button type="button" class="chip" data-room="Studio" aria-pressed="false" data-i18n="roomStudio">Studio</button>
-        <button type="button" class="chip" data-room="Other" aria-pressed="false" data-i18n="roomOther">Other</button>
-      </div>
-
-      <div class="ctrl-group">
-        <span class="ctrl-label desktop-only" data-i18n="filterPrice">Price (M):</span>
-        <input id="minPrice" class="input-sm input-num desktop-only" type="number" step="0.5" min="0" data-i18n-placeholder="minPlaceholder" placeholder="Min">
-        <span class="desktop-only">–</span>
-        <input id="maxPrice" class="input-sm input-num desktop-only" type="number" step="0.5" min="0" data-i18n-placeholder="maxPlaceholder" placeholder="Max">
-        <button type="button" class="chip" data-maxp="9" aria-pressed="false">≤9M</button>
-        <button type="button" class="chip" data-maxp="11" aria-pressed="false">≤11M</button>
-        <button type="button" class="chip" data-maxp="13" aria-pressed="false">≤13M</button>
-        <button type="button" class="chip" data-maxp="18" aria-pressed="false">≤18M</button>
-      </div>
-
-      <div class="ctrl-group" id="beachGroup">
-        <span class="ctrl-label desktop-only" data-i18n="filterBeach">Beach:</span>
-        <button type="button" class="chip" data-beach="300" aria-pressed="false" data-i18n="beach300">≤300m</button>
-        <button type="button" class="chip" data-beach="600" aria-pressed="false" data-i18n="beach600">≤600m</button>
-        <button type="button" class="chip" data-beach="1000" aria-pressed="false" data-i18n="beach1000">≤1km</button>
-        <button type="button" class="chip desktop-only" data-beach="2000" aria-pressed="false" data-i18n="beach2000">≤2km</button>
-      </div>
-
-      <div class="ctrl-group desktop-only" id="termGroup">
-        <span class="ctrl-label" data-i18n="filterTerm">Min term:</span>
-        <button type="button" class="chip" data-term="1" aria-pressed="false" data-i18n="termMax1">≤ 1 mo</button>
-        <button type="button" class="chip" data-term="3" aria-pressed="false" data-i18n="termMax3">≤ 3 mo</button>
-        <button type="button" class="chip" data-term="6" aria-pressed="false" data-i18n="termMax6">≤ 6 mo</button>
-        <button type="button" class="chip" data-term="12" aria-pressed="false" data-i18n="term12Plus">12+ mo</button>
-        <label class="chip chip-chk">
-          <input type="checkbox" id="includeUnknownTermChk" checked>
-          <span data-i18n="includeUnknownTerm">+ no term</span>
-        </label>
-      </div>
-
-      <div class="ctrl-group desktop-only" id="sourceGroup">
-        <span class="ctrl-label" data-i18n="filterSources">TG chats:</span>
-      </div>
+      <button type="button" class="icon-btn search-toggle-btn" id="toggleSearchBtn" aria-expanded="false" aria-controls="searchDrawer" data-i18n-aria="searchAria">
+        <span>🔍</span>
+        <span class="btn-label" data-i18n="searchBtn">Search</span>
+        <span class="search-dot" id="searchActiveDot" hidden></span>
+      </button>
 
       <div class="ctrl-group desktop-only sort-group">
         <label class="ctrl-label" for="sortSelect" data-i18n="sortLabel">Sort:</label>
@@ -168,6 +90,11 @@
           <option value="rooms_desc" data-i18n="sortRoomsDesc">3/2BR &amp; Villa first</option>
         </select>
       </div>
+    </div>
+
+    <div class="search-drawer" id="searchDrawer" hidden>
+      <input id="searchInput" class="input-sm input-search" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Street, building, chat…" data-i18n-aria="searchAria" aria-label="Search">
+      <button type="button" class="icon-btn search-close-btn" id="closeSearchBtn" data-i18n-aria="clearSearchAria" aria-label="Clear and close search">✖</button>
     </div>
   </search>
 
@@ -181,11 +108,11 @@
         <span id="listSummary" class="list-summary">0 listings</span>
         <div class="list-subbar-actions">
           <select id="mobileSortSelect" class="input-sm mobile-only" data-i18n-aria="sortAria" aria-label="Sort">
-            <option value="newest" data-i18n="sortNewest">Newest</option>
-            <option value="price_asc" data-i18n="sortPriceAsc">Price ↑</option>
-            <option value="price_desc" data-i18n="sortPriceDesc">Price ↓</option>
-            <option value="beach_asc" data-i18n="sortBeachAsc">Beach ↑</option>
-            <option value="rooms_desc" data-i18n="sortRoomsDesc">Rooms ↓</option>
+            <option value="newest" data-i18n="sortNewestShort">Newest</option>
+            <option value="price_asc" data-i18n="sortPriceAscShort">Price ↑</option>
+            <option value="price_desc" data-i18n="sortPriceDescShort">Price ↓</option>
+            <option value="beach_asc" data-i18n="sortBeachAscShort">Beach ↑</option>
+            <option value="rooms_desc" data-i18n="sortRoomsDescShort">Rooms ↓</option>
           </select>
           <button type="button" class="mini-btn" id="resetFiltersBtn" data-i18n="resetFilters">↺ Reset</button>
         </div>
@@ -228,6 +155,29 @@
       </div>
       <div class="sheet-body" id="filtersDialogBody">
         <div class="filter-section">
+          <div class="ctrl-label" data-i18n="filterStatus">Status</div>
+          <div class="ctrl-group" id="statusGroup">
+            <button type="button" class="chip chip-status" data-status-filter="all" aria-pressed="true" data-i18n="statusFilterAll">All</button>
+            <button type="button" class="chip chip-status" data-status-filter="available" aria-pressed="false">
+              <span class="status-dot dot-available"></span>
+              <span data-i18n="statusFilterAvailable">Available now</span>
+            </button>
+            <button type="button" class="chip chip-status" data-status-filter="soon" aria-pressed="false">
+              <span class="status-dot dot-soon"></span>
+              <span data-i18n="statusFilterSoon">Freeing ≤14d</span>
+            </button>
+            <button type="button" class="chip chip-status" data-status-filter="rented" aria-pressed="false" hidden>
+              <span class="status-dot dot-rented"></span>
+              <span data-i18n="statusFilterRented">Rented</span>
+            </button>
+            <button type="button" class="chip" id="favOnlyBtn" aria-pressed="false">
+              <span>❤️</span>
+              <span data-i18n="favoritesOnly">Saved</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-section">
           <div class="ctrl-label" data-i18n="filterType">Property Type</div>
           <div class="ctrl-group" id="mobileRoomGroup">
             <button type="button" class="chip" data-room="3BR" aria-pressed="false" data-i18n="room3BR">3 bedroom</button>
@@ -247,6 +197,10 @@
             <input id="mobileMinPrice" class="input-sm input-num" type="number" step="0.5" min="0" data-i18n-placeholder="minPlaceholder" placeholder="Min">
             <span>–</span>
             <input id="mobileMaxPrice" class="input-sm input-num" type="number" step="0.5" min="0" data-i18n-placeholder="maxPlaceholder" placeholder="Max">
+            <button type="button" class="chip" data-maxp="9" aria-pressed="false">≤9M</button>
+            <button type="button" class="chip" data-maxp="11" aria-pressed="false">≤11M</button>
+            <button type="button" class="chip" data-maxp="13" aria-pressed="false">≤13M</button>
+            <button type="button" class="chip" data-maxp="18" aria-pressed="false">≤18M</button>
           </div>
         </div>
 

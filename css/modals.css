@@ -259,6 +259,18 @@ dialog.sheet-modal {
   overflow: hidden;
 }
 
+.sheet-modal {
+  margin: auto auto 0 auto;
+}
+
+@media (min-width: 768px) {
+  dialog.sheet-modal {
+    margin: auto;
+    border-block-end: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+}
+
 .sheet-shell {
   display: grid;
   grid-template-rows: auto 1fr;

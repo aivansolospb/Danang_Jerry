@@ -111,13 +111,14 @@
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --bg: var(--tg-theme-secondary-bg-color, #0c111b);
-  --surface: var(--tg-theme-bg-color, #141c2b);
+  --bg: #0c111b;
+  --surface: #141c2b;
   --surface-2: #1c273b;
   --border: #2a374e;
-  --text: var(--tg-theme-text-color, #edf2f7);
-  --muted: var(--tg-theme-hint-color, #9aa8bd);
-  --accent: var(--tg-theme-button-color, #4c8dff);
+  --text: #edf2f7;
+  --muted: #9aa8bd;
+  --accent: #4c8dff;
+  --accent-text: #ffffff;
   --accent-soft: #1a2d4d;
   --br2: #a78bfa;
   --br2-soft: #2a1f4a;
@@ -149,4 +150,39 @@ html[data-theme="dark"] {
 
 html[data-theme="light"] {
   color-scheme: light;
+  --bg: #f4f6fa;
+  --surface: #ffffff;
+  --surface-2: #eef2f7;
+  --border: #d0d9e6;
+  --text: #0f172a;
+  --muted: #475569;
+  --accent: #0f62fe;
+  --accent-text: #ffffff;
+  --accent-soft: #e6efff;
+  --br2: #6d28d9;
+  --br2-soft: #f0eaff;
+  --house: #0e8a5f;
+  --house-soft: #e3f7ef;
+  --studio: #475569;
+  --studio-soft: #e2e8f0;
+  --fav: #e11d48;
+
+  --status-available: #15803d;
+  --status-available-bg: #dcfce7;
+  --status-until: #65a30d;
+  --status-until-bg: #ecfccb;
+  --status-soon: #b45309;
+  --status-soon-bg: #fef3c7;
+  --status-rented: #b91c1c;
+  --status-rented-bg: #fee2e2;
+
+  --zalo: #0068ff;
+  --zalo-soft: #e6f0ff;
+  --whatsapp: #16a34a;
+  --whatsapp-soft: #dcfce7;
+
+  --shadow: 0 6px 24px rgba(15, 23, 42, 0.1);
+  --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.22);
+  --scrollbar-track: #eef2f7;
+  --scrollbar-thumb: #94a3b8;
 }

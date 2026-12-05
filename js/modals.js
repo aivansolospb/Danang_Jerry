@@ -1,6 +1,6 @@
 // Modals: Detail Modal, Status & Dates Manager, Mobile Filters Bottom Sheet, Lightbox Gallery
 
-import { FEATURE_DEFS } from "./config.js";
+import { CONFIG, FEATURE_DEFS } from "./config.js";
 import { getRoomLabel, t } from "./i18n.js";
 import { favs, getClientNote, isAdminMode, setClientNote, setListingEdit, state, toggleFavorite } from "./state.js";
 import {
