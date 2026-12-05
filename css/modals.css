@@ -297,9 +297,10 @@ dialog.lightbox-modal {
   padding: 0;
   border: 0;
   background: transparent;
+  inline-size: min(980px, 96dvw);
   max-inline-size: 96dvw;
   max-block-size: 96dvh;
-  overflow: visible;
+  overflow: hidden;
 }
 
 dialog.lightbox-modal::backdrop {
@@ -309,9 +310,11 @@ dialog.lightbox-modal::backdrop {
 
 .lb-shell {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 0.55rem;
-  inline-size: min(980px, 94dvw);
+  inline-size: 100%;
+  max-inline-size: 100%;
   max-block-size: 92dvh;
   color: #fff;
 }
@@ -319,9 +322,11 @@ dialog.lightbox-modal::backdrop {
 .lb-top {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.45rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   background: rgba(20, 28, 43, 0.92);
-  padding: 0.48rem 0.75rem;
+  padding: 0.48rem 0.65rem;
   border-radius: 12px;
 }
 
@@ -339,26 +344,33 @@ dialog.lightbox-modal::backdrop {
   font-size: 0.82rem;
   color: #cbd5e1;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .lb-close-btn {
   background: #1e293b;
   color: #fff;
   border-color: #334155;
+  white-space: nowrap;
 }
 
 .lb-stage {
   position: relative;
   display: grid;
   place-items: center;
-  min-block-size: 260px;
-  max-block-size: 70dvh;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 220px;
+  max-block-size: 68dvh;
+  overflow: hidden;
   touch-action: pan-y;
 }
 
 .lb-img {
+  inline-size: 100%;
+  block-size: auto;
   max-inline-size: 100%;
-  max-block-size: 70dvh;
+  max-block-size: 68dvh;
   border-radius: 10px;
   object-fit: contain;
   background: #0b0f17;
@@ -406,8 +418,11 @@ dialog.lightbox-modal::backdrop {
   align-items: center;
   gap: 0.5rem;
   justify-content: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
   background: rgba(20, 28, 43, 0.92);
-  padding: 0.42rem 0.75rem;
+  padding: 0.42rem 0.65rem;
   border-radius: 12px;
 }
 
@@ -415,7 +430,8 @@ dialog.lightbox-modal::backdrop {
   display: flex;
   gap: 5px;
   overflow-x: auto;
-  max-inline-size: 82dvw;
+  max-inline-size: 100%;
+  min-inline-size: 0;
   padding-block: 2px;
 }
 
