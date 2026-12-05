@@ -1,0 +1,768 @@
+// Modals: Detail Modal, Status & Dates Manager, Mobile Filters Bottom Sheet, Lightbox Gallery
+
+import { FEATURE_DEFS } from "./config.js";
+import { getRoomLabel, t } from "./i18n.js";
+import { favs, getClientNote, isAdminMode, setClientNote, setListingEdit, state, toggleFavorite } from "./state.js";
+import {
+  addDaysIso,
+  addMonthsIso,
+  endOfMonthIso,
+  formatFullPriceVnd,
+  formatPriceVnd,
+  getListingByUid,
+  refreshListingFromEdits,
+} from "./data.js";
+import { hapticImpact, hapticNotification, openTelegramUrl, setBackButton } from "./telegram.js";
+import {
+  buildContactBarHtml,
+  buildFeaturesHtml,
+  buildJerryContactUrl,
+  buildStatusBadgeHtml,
+  buildThumbGridHtml,
+  copyPhoneWithFeedback,
+  escapeHtml,
+  formatBeachDist,
+  getFeatureDisplay,
+  showToast,
+} from "./ui.js";
+
+const filtersDialog = document.getElementById("filtersDialog");
+const statusDialog = document.getElementById("statusDialog");
+const featureDialog = document.getElementById("featureDialog");
+const areaDialog = document.getElementById("areaDialog");
+const detailDialog = document.getElementById("detailDialog");
+const lightboxDialog = document.getElementById("lightboxDialog");
+
+let modalCallbacks = {};
+let currentDetailUid = null;
+let currentStatusUid = null;
+let currentFeatureUid = null;
+let currentAreaUid = null;
+let lbState = { item: null, idx: 0 };
+
+function syncTelegramBackButton() {
+  if (lightboxDialog?.open) {
+    setBackButton(true, () => lightboxDialog.close());
+  } else if (areaDialog?.open) {
+    setBackButton(true, () => areaDialog.close());
+  } else if (featureDialog?.open) {
+    setBackButton(true, () => featureDialog.close());
+  } else if (statusDialog?.open) {
+    setBackButton(true, () => statusDialog.close());
+  } else if (detailDialog?.open) {
+    setBackButton(true, () => detailDialog.close());
+  } else if (filtersDialog?.open) {
+    setBackButton(true, () => filtersDialog.close());
+  } else {
+    setBackButton(false);
+  }
+}
+
+// Fallback light-dismiss for browsers without <dialog closedby="any">
+function setupDialogLightDismiss(dlg) {
+  if (!dlg) return;
+  if (!("closedBy" in HTMLDialogElement.prototype)) {
+    const outside = (e) => {
+      const r = dlg.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    dlg.addEventListener("pointerdown", (e) => {
+      pressedOutside = outside(e);
+    });
+    dlg.addEventListener("pointerup", (e) => {
+      if (pressedOutside && outside(e)) dlg.close();
+    });
+  }
+  dlg.addEventListener("close", () => {
+    dlg.returnValue = "";
+    if (dlg === lightboxDialog) {
+      const vid = document.getElementById("lbVideo");
+      if (vid) {
+        vid.pause();
+        vid.removeAttribute("src");
+      }
+    }
+    syncTelegramBackButton();
+  });
+}
+
+/**
+ * Shared Status & Dates + Realtor Note editor mounted in either Status Modal or Detail Modal.
+ */
+function mountStatusEditor(container, item, { closeDialog = null } = {}) {
+  if (!container || !item) return;
+
+  let draftStatus = item.status || "available";
+  let draftAvailUntil = item.available_until || endOfMonthIso();
+  let draftRentedUntil = item.rented_until || addMonthsIso(1);
+  let draftNote = item.agent_note || "";
+
+  const renderEditor = () => {
+    const showAvailDate = draftStatus === "available_until";
+    const showRentedDate = draftStatus === "rented";
+
+    container.innerHTML = `
+      <div class="status-editor">
+        <div class="ctrl-label">${escapeHtml(t("statusSelectLabel"))}</div>
+        <div class="status-options-grid">
+          <button type="button" class="status-opt-btn" data-set-status="available" aria-pressed="${draftStatus === "available"}">
+            <span class="status-dot dot-available"></span>
+            <span>${escapeHtml(t("statusOptAvailable"))}</span>
+          </button>
+          <button type="button" class="status-opt-btn" data-set-status="available_until" aria-pressed="${draftStatus === "available_until"}">
+            <span class="status-dot dot-available-until"></span>
+            <span>${escapeHtml(t("statusOptUntil"))}</span>
+          </button>
+          <button type="button" class="status-opt-btn" data-set-status="rented" aria-pressed="${draftStatus === "rented"}">
+            <span class="status-dot dot-rented"></span>
+            <span>${escapeHtml(t("statusOptRented"))}</span>
+          </button>
+        </div>
+
+        ${showAvailDate ? `
+          <div class="date-controls-row">
+            <label class="ctrl-label" for="statusAvailDate">${escapeHtml(t("dateUntilLabel"))}</label>
+            <input id="statusAvailDate" class="date-input" type="date" value="${escapeHtml(draftAvailUntil)}">
+          </div>
+          <div class="preset-row">
+            <button type="button" class="mini-btn" data-date-preset="eom">${escapeHtml(t("presetEndOfMonth"))}</button>
+            <button type="button" class="mini-btn" data-date-preset="7d">${escapeHtml(t("presetPlus7d"))}</button>
+            <button type="button" class="mini-btn" data-date-preset="14d">${escapeHtml(t("presetPlus14d"))}</button>
+            <button type="button" class="mini-btn" data-date-preset="1m">${escapeHtml(t("presetPlus1m"))}</button>
+          </div>
+        ` : ""}
+
+        ${showRentedDate ? `
+          <div class="date-controls-row">
+            <label class="ctrl-label" for="statusRentedDate">${escapeHtml(t("dateRentedLabel"))}</label>
+            <input id="statusRentedDate" class="date-input" type="date" value="${escapeHtml(draftRentedUntil)}">
+          </div>
+          <div class="preset-row">
+            <button type="button" class="mini-btn" data-date-preset="1m">${escapeHtml(t("presetPlus1m"))}</button>
+            <button type="button" class="mini-btn" data-date-preset="3m">${escapeHtml(t("presetPlus3m"))}</button>
+            <button type="button" class="mini-btn" data-date-preset="6m">${escapeHtml(t("presetPlus6m"))}</button>
+            <button type="button" class="mini-btn" data-date-preset="1y">${escapeHtml(t("presetPlus1y"))}</button>
+          </div>
+        ` : ""}
+
+        <div>
+          <label class="ctrl-label" for="agentNoteInput" style="display:block;margin-block-end:0.3rem;">${escapeHtml(t("agentNoteLabel"))}</label>
+          <textarea id="agentNoteInput" class="note-textarea" placeholder="${escapeHtml(t("agentNotePlaceholder"))}">${escapeHtml(draftNote)}</textarea>
+        </div>
+
+        <div class="editor-footer">
+          <button type="button" class="icon-btn btn-tg" data-save-status>${escapeHtml(t("saveChanges"))}</button>
+        </div>
+      </div>
+    `;
+
+    container.querySelectorAll("[data-set-status]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        draftStatus = btn.dataset.setStatus;
+        hapticImpact("light");
+        renderEditor();
+      });
+    });
+
+    const availInput = container.querySelector("#statusAvailDate");
+    availInput?.addEventListener("change", (e) => {
+      draftAvailUntil = e.target.value;
+    });
+
+    const rentedInput = container.querySelector("#statusRentedDate");
+    rentedInput?.addEventListener("change", (e) => {
+      draftRentedUntil = e.target.value;
+    });
+
+    container.querySelectorAll("[data-date-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = btn.dataset.datePreset;
+        let nextDate = endOfMonthIso();
+        if (p === "7d") nextDate = addDaysIso(7);
+        else if (p === "14d") nextDate = addDaysIso(14);
+        else if (p === "1m") nextDate = addMonthsIso(1);
+        else if (p === "3m") nextDate = addMonthsIso(3);
+        else if (p === "6m") nextDate = addMonthsIso(6);
+        else if (p === "1y") nextDate = addMonthsIso(12);
+
+        if (draftStatus === "available_until") draftAvailUntil = nextDate;
+        else if (draftStatus === "rented") draftRentedUntil = nextDate;
+        hapticImpact("light");
+        renderEditor();
+      });
+    });
+
+    const noteEl = container.querySelector("#agentNoteInput");
+    noteEl?.addEventListener("input", (e) => {
+      draftNote = e.target.value;
+    });
+
+    container.querySelector("[data-save-status]")?.addEventListener("click", () => {
+      setListingEdit(item.uid, {
+        status: draftStatus,
+        available_until: draftStatus === "available_until" ? (draftAvailUntil || null) : null,
+        rented_until: draftStatus === "rented" ? (draftRentedUntil || null) : null,
+        agent_note: draftNote.trim(),
+      });
+      refreshListingFromEdits(item.uid);
+      hapticNotification("success");
+      showToast(t("changesSaved"));
+      modalCallbacks.onListingUpdated?.(item.uid);
+      if (closeDialog?.open) closeDialog.close();
+      else if (detailDialog?.open && currentDetailUid === item.uid) {
+        renderDetailContent(getListingByUid(item.uid));
+      }
+    });
+  };
+
+  renderEditor();
+}
+
+export function openStatusModal(uid) {
+  const item = getListingByUid(uid);
+  if (!item || !statusDialog) return;
+  currentStatusUid = uid;
+  const titleEl = document.getElementById("statusDialogTitle");
+  if (titleEl) {
+    titleEl.textContent = `${getRoomLabel(item.room_type)} · ${formatPriceVnd(item)} — ${item.location}`;
+  }
+  const body = document.getElementById("statusDialogBody");
+  mountStatusEditor(body, item, { closeDialog: statusDialog });
+  if (!statusDialog.open) statusDialog.showModal();
+  syncTelegramBackButton();
+}
+
+function renderDetailContent(item) {
+  if (!item) return;
+  const admin = isAdminMode();
+
+  const titleEl = document.getElementById("modalTitle");
+  if (titleEl) {
+    titleEl.textContent = `${getRoomLabel(item.room_type)} · ${formatPriceVnd(item)} VND — ${item.location}`;
+  }
+
+  const tgLink = document.getElementById("modalTgLink");
+  if (tgLink) {
+    if (admin) {
+      tgLink.href = item.tg_link || item.tg_url;
+      tgLink.textContent = "✈️ Telegram";
+      tgLink.onclick = null;
+    } else {
+      const jUrl = buildJerryContactUrl(item);
+      tgLink.href = jUrl;
+      tgLink.textContent = `💬 ${t("messageBtn")}`;
+      tgLink.onclick = (e) => {
+        e.preventDefault();
+        openTelegramUrl(jUrl);
+      };
+    }
+  }
+
+  const mapLink = document.getElementById("modalMapLink");
+  if (mapLink) {
+    if (item.maps) {
+      mapLink.href = item.maps;
+      mapLink.style.display = "inline-flex";
+    } else {
+      mapLink.style.display = "none";
+    }
+  }
+
+  const favBtn = document.getElementById("modalFavBtn");
+  if (favBtn) {
+    const isFav = favs.has(item.uid);
+    favBtn.textContent = isFav ? `❤️ ${t("inFav")}` : `🤍 ${t("addFav")}`;
+  }
+
+  // Photos + Live Telegram Embed Widget fallback/toggle (supports photos & videos without login)
+  const thumbsEl = document.getElementById("modalThumbs");
+  const rawThumbs = buildThumbGridHtml(item, 24);
+  const existingEmbedWrap = document.getElementById("modalTgEmbedWrap");
+  if (existingEmbedWrap) existingEmbedWrap.remove();
+
+  const embedWrap = document.createElement("div");
+  embedWrap.id = "modalTgEmbedWrap";
+  embedWrap.className = "tg-embed-wrap";
+  const embedToggleBtn = document.createElement("button");
+  embedToggleBtn.type = "button";
+  embedToggleBtn.className = "mini-btn";
+  embedToggleBtn.textContent = t("tgEmbedBtn");
+  const embedFrameHolder = document.createElement("div");
+  embedFrameHolder.hidden = true;
+  let embedLoaded = false;
+
+  const openTgEmbed = () => {
+    const show = embedFrameHolder.hidden;
+    embedFrameHolder.hidden = !show;
+    embedToggleBtn.textContent = show ? t("tgEmbedHide") : t("tgEmbedBtn");
+    if (show && !embedLoaded && item.id) {
+      embedLoaded = true;
+      const iframe = document.createElement("iframe");
+      iframe.src = `https://t.me/JerryapartmentinDANANG/${encodeURIComponent(item.id)}?embed=1&userpic=false`;
+      iframe.className = "tg-embed-iframe";
+      iframe.loading = "lazy";
+      iframe.setAttribute("referrerpolicy", "no-referrer");
+      embedFrameHolder.replaceChildren(iframe);
+    }
+  };
+  embedToggleBtn.addEventListener("click", openTgEmbed);
+  embedWrap.append(embedToggleBtn, embedFrameHolder);
+
+  if (thumbsEl) {
+    if (rawThumbs) {
+      thumbsEl.innerHTML = rawThumbs.replace('<div class="thumb-strip">', "").replace(/<\/div>$/, "");
+      thumbsEl.style.display = "grid";
+      thumbsEl.querySelectorAll("[data-lb-uid]").forEach((btn) => {
+        btn.addEventListener("click", () => openLightbox(btn.dataset.lbUid, Number(btn.dataset.lbIdx)));
+      });
+      // If images fail (expired CDN), hide broken strip and auto-open live Telegram embed
+      const imgs = thumbsEl.querySelectorAll("img");
+      let broken = 0;
+      imgs.forEach((img) => {
+        img.addEventListener("error", () => {
+          img.closest(".thumb-btn")?.remove();
+          broken += 1;
+          if (broken >= imgs.length) {
+            thumbsEl.style.display = "none";
+            if (embedFrameHolder.hidden) openTgEmbed();
+          }
+        }, { once: true });
+      });
+    } else {
+      thumbsEl.innerHTML = "";
+      thumbsEl.style.display = "none";
+    }
+    thumbsEl.insertAdjacentElement("afterend", embedWrap);
+  }
+
+  // Status & Note Panel (Admin: status + shared note; Client: read-only status + personal note)
+  const statusPanel = document.getElementById("modalStatusPanel");
+  if (statusPanel) {
+    if (admin) {
+      statusPanel.innerHTML = `
+        <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;margin-block-end:0.45rem;">
+          ${buildStatusBadgeHtml(item, false)}
+        </div>
+        <div id="detailStatusEditorMount"></div>
+      `;
+      mountStatusEditor(statusPanel.querySelector("#detailStatusEditorMount"), item);
+    } else {
+      const personalNote = getClientNote(item.uid);
+      statusPanel.innerHTML = `
+        <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;margin-block-end:0.45rem;">
+          ${buildStatusBadgeHtml(item, false)}
+        </div>
+        <div class="status-editor">
+          <label class="ctrl-label" for="clientNoteInput">${escapeHtml(t("clientNoteLabel"))}</label>
+          <textarea id="clientNoteInput" class="note-textarea" placeholder="${escapeHtml(t("clientNotePlaceholder"))}">${escapeHtml(personalNote)}</textarea>
+          <div class="editor-footer">
+            <button type="button" class="icon-btn btn-tg" id="saveClientNoteBtn">${escapeHtml(t("saveChanges"))}</button>
+          </div>
+        </div>
+      `;
+      statusPanel.querySelector("#saveClientNoteBtn")?.addEventListener("click", () => {
+        const val = statusPanel.querySelector("#clientNoteInput")?.value || "";
+        setClientNote(item.uid, val);
+        hapticNotification("success");
+        showToast(t("noteSaved"));
+        modalCallbacks.onListingUpdated?.(item.uid);
+      });
+    }
+  }
+
+  // Landlord Contact Panel (strictly Admin only)
+  const contactPanel = document.getElementById("modalContactPanel");
+  if (contactPanel) {
+    if (admin) {
+      contactPanel.innerHTML = buildContactBarHtml(item);
+      contactPanel.querySelectorAll("[data-copy-phone]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          copyPhoneWithFeedback(btn.dataset.phoneDisplay, btn.dataset.copyPhone);
+        });
+      });
+    } else {
+      contactPanel.innerHTML = "";
+    }
+  }
+
+  // Amenities Panel (Admin can add/edit; Client sees read-only if non-empty)
+  const featuresPanel = document.getElementById("modalFeaturesPanel");
+  if (featuresPanel) {
+    const hasFeats = item.features && item.features.length > 0;
+    if (admin || hasFeats) {
+      featuresPanel.hidden = false;
+      featuresPanel.innerHTML = `
+        <div class="ctrl-label" style="margin-block-end:0.35rem">${escapeHtml(t("featuresLabel"))}</div>
+        ${buildFeaturesHtml(item, admin)}
+      `;
+      if (admin) {
+        featuresPanel.querySelector("[data-act='features']")?.addEventListener("click", () => {
+          openFeatureModal(item.uid);
+        });
+      }
+    } else {
+      featuresPanel.hidden = true;
+      featuresPanel.innerHTML = "";
+    }
+  }
+
+  // Metadata KV Grid (no Source; Area is editable for Admin, read-only for Client if set)
+  const kvs = [
+    [t("kvDistrict"), item.district || "—"],
+    [t("kvType"), getRoomLabel(item.room_type)],
+    [t("kvPrice"), formatFullPriceVnd(item)],
+    [t("kvTerm"), item.min_term ? t("termLabel", { n: item.min_term }) : t("termUnknown")],
+    [t("kvBeach"), item._beach ? formatBeachDist(item._beach) : "—"],
+    [t("kvDate"), item.date],
+  ];
+  let areaBoxHtml = "";
+  if (admin) {
+    const areaDisplay = item.area_m2 ? `${item.area_m2} m²` : t("areaUnknown");
+    areaBoxHtml = `
+      <button type="button" class="kv-box kv-box-btn" data-edit-area>
+        <span>${escapeHtml(t("kvArea"))} ✏️</span>
+        <strong class="${item.area_m2 ? "" : "kv-muted"}">${escapeHtml(areaDisplay)}</strong>
+      </button>
+    `;
+  } else if (item.area_m2) {
+    kvs.push([t("kvArea"), `${item.area_m2} m²`]);
+  }
+  const kvGrid = document.getElementById("modalKvGrid");
+  if (kvGrid) {
+    kvGrid.innerHTML = kvs
+      .map(([k, v]) => `<div class="kv-box"><span>${escapeHtml(k)}</span><strong>${escapeHtml(v)}</strong></div>`)
+      .join("") + areaBoxHtml;
+    if (admin) {
+      kvGrid.querySelector("[data-edit-area]")?.addEventListener("click", () => {
+        openAreaModal(item.uid);
+      });
+    }
+  }
+
+  const rawTextEl = document.getElementById("modalRawText");
+  if (rawTextEl) rawTextEl.textContent = item.text || "";
+}
+
+export function openDetailModal(uid) {
+  const item = getListingByUid(uid);
+  if (!item || !detailDialog) return;
+  currentDetailUid = uid;
+  state.selectedUid = uid;
+  renderDetailContent(item);
+  if (!detailDialog.open) detailDialog.showModal();
+  syncTelegramBackButton();
+}
+
+function renderLightbox() {
+  const { item, idx } = lbState;
+  if (!item?.media?.length) return;
+  const m = item.media[idx];
+
+  document.getElementById("lbTitle").textContent = `${getRoomLabel(item.room_type)} · ${formatPriceVnd(item)} VND — ${item.location}`;
+  document.getElementById("lbCounter").textContent = `${idx + 1} / ${item.media.length}`;
+  const lbTg = document.getElementById("lbTgLink");
+  if (lbTg) {
+    if (isAdminMode()) {
+      lbTg.href = item.tg_link || item.tg_url;
+      lbTg.textContent = "✈️ Telegram";
+      lbTg.onclick = null;
+    } else {
+      const jUrl = buildJerryContactUrl(item);
+      lbTg.href = jUrl;
+      lbTg.textContent = `💬 ${t("messageBtn")}`;
+      lbTg.onclick = (e) => {
+        e.preventDefault();
+        openTelegramUrl(jUrl);
+      };
+    }
+  }
+
+  const imgEl = document.getElementById("lbImg");
+  const vidEl = document.getElementById("lbVideo");
+  const videoBadge = document.getElementById("lbVideoBadge");
+
+  if (m.v && m.mp4 && vidEl) {
+    if (imgEl) imgEl.hidden = true;
+    vidEl.hidden = false;
+    vidEl.poster = m.u || "";
+    vidEl.src = m.mp4;
+    if (videoBadge) videoBadge.hidden = true;
+  } else {
+    if (vidEl) {
+      vidEl.pause();
+      vidEl.removeAttribute("src");
+      vidEl.hidden = true;
+    }
+    if (imgEl) {
+      imgEl.hidden = false;
+      imgEl.src = m.u;
+    }
+    if (videoBadge) videoBadge.hidden = !m.v;
+  }
+
+  const dotsEl = document.getElementById("lbDots");
+  dotsEl.innerHTML = item.media
+    .map(
+      (it, i) => `
+        <button type="button" class="lb-dot-btn" data-dot-idx="${i}" aria-current="${i === idx}" aria-label="Photo ${i + 1}">
+          <img src="${escapeHtml(it.u)}" alt="" referrerpolicy="no-referrer">
+        </button>
+      `
+    )
+    .join("");
+}
+
+export function openLightbox(uid, idx = 0) {
+  const item = getListingByUid(uid);
+  if (!item?.media?.length || !lightboxDialog) return;
+  lbState = { item, idx: Math.max(0, Math.min(idx, item.media.length - 1)) };
+  renderLightbox();
+  if (!lightboxDialog.open) lightboxDialog.showModal();
+  syncTelegramBackButton();
+}
+
+function stepLightbox(delta) {
+  if (!lbState.item?.media?.length) return;
+  const n = lbState.item.media.length;
+  lbState.idx = (lbState.idx + delta + n) % n;
+  hapticImpact("light");
+  renderLightbox();
+}
+
+export function openFiltersSheet() {
+  if (!filtersDialog) return;
+  if (!filtersDialog.open) filtersDialog.showModal();
+  syncTelegramBackButton();
+}
+
+export function openFeatureModal(uid) {
+  const item = getListingByUid(uid);
+  if (!item || !featureDialog) return;
+  currentFeatureUid = uid;
+
+  const titleEl = document.getElementById("featureDialogTitle");
+  if (titleEl) {
+    titleEl.textContent = `${t("featureModalTitle")} · ${formatPriceVnd(item)}`;
+  }
+
+  const body = document.getElementById("featureDialogBody");
+  if (!body) return;
+
+  const renderFeatureEditor = () => {
+    const fresh = getListingByUid(uid);
+    const activeSet = new Set(fresh?.features || []);
+    const customFeats = [...activeSet].filter((k) => !FEATURE_DEFS.some((d) => d.id === k));
+
+    const presetChips = FEATURE_DEFS.map((f) => {
+      const active = activeSet.has(f.id);
+      return `<button type="button" class="chip" data-toggle-feat="${escapeHtml(f.id)}" aria-pressed="${active}">${f.icon} ${escapeHtml(t(f.i18nKey))}</button>`;
+    }).join("");
+
+    const customChips = customFeats
+      .map((val) => {
+        const { icon, label } = getFeatureDisplay(val);
+        return `<button type="button" class="chip" data-remove-custom="${escapeHtml(val)}" aria-pressed="true">${icon} ${escapeHtml(label)} ✕</button>`;
+      })
+      .join("");
+
+    body.innerHTML = `
+      <div class="status-editor">
+        <div class="ctrl-group">${presetChips}</div>
+        ${customChips ? `<div class="ctrl-group">${customChips}</div>` : ""}
+        <form id="customFeatForm" style="display:flex;gap:0.4rem;align-items:center;">
+          <input id="customFeatInput" class="input-sm" type="text" style="flex:1;min-width:0;" placeholder="${escapeHtml(t("customFeaturePlaceholder"))}">
+          <button type="submit" class="icon-btn btn-tg">${escapeHtml(t("addCustomBtn"))}</button>
+        </form>
+      </div>
+    `;
+
+    const saveFeatures = (nextList) => {
+      setListingEdit(uid, { features: nextList });
+      refreshListingFromEdits(uid);
+      hapticImpact("light");
+      modalCallbacks.onListingUpdated?.(uid);
+      if (detailDialog?.open && currentDetailUid === uid) {
+        renderDetailContent(getListingByUid(uid));
+      }
+      renderFeatureEditor();
+    };
+
+    body.querySelectorAll("[data-toggle-feat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.toggleFeat;
+        const next = new Set(getListingByUid(uid)?.features || []);
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+        saveFeatures([...next]);
+      });
+    });
+
+    body.querySelectorAll("[data-remove-custom]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.removeCustom;
+        const next = (getListingByUid(uid)?.features || []).filter((x) => x !== key);
+        saveFeatures(next);
+      });
+    });
+
+    body.querySelector("#customFeatForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inp = body.querySelector("#customFeatInput");
+      const val = inp?.value.trim();
+      if (!val) return;
+      const next = new Set(getListingByUid(uid)?.features || []);
+      next.add(val);
+      hapticNotification("success");
+      saveFeatures([...next]);
+    });
+  };
+
+  renderFeatureEditor();
+  if (!featureDialog.open) featureDialog.showModal();
+  syncTelegramBackButton();
+}
+
+export function openAreaModal(uid) {
+  const item = getListingByUid(uid);
+  if (!item || !areaDialog) return;
+  currentAreaUid = uid;
+
+  const titleEl = document.getElementById("areaDialogTitle");
+  if (titleEl) {
+    titleEl.textContent = `${t("areaModalTitle")} · ${formatPriceVnd(item)}`;
+  }
+
+  const body = document.getElementById("areaDialogBody");
+  if (!body) return;
+
+  const currentVal = item.area_m2 ?? "";
+  const presets = ["~25", "~35", "~45", "~55", "~70", "~90", "~120"];
+
+  body.innerHTML = `
+    <div class="status-editor">
+      <label class="ctrl-label" for="areaInput">${escapeHtml(t("areaInputLabel"))}</label>
+      <form id="areaEditForm" style="display:flex;gap:0.4rem;align-items:center;">
+        <input id="areaInput" class="input-sm" type="text" style="flex:1;min-width:0;" value="${escapeHtml(currentVal)}" placeholder="${escapeHtml(t("areaInputPlaceholder"))}">
+        <button type="submit" class="icon-btn btn-tg">${escapeHtml(t("saveChanges"))}</button>
+      </form>
+      <div class="preset-row">
+        ${presets.map((p) => `<button type="button" class="mini-btn" data-area-preset="${p}">${p} m²</button>`).join("")}
+        <button type="button" class="mini-btn" data-area-clear>${escapeHtml(t("areaClear"))}</button>
+      </div>
+    </div>
+  `;
+
+  const saveArea = (val) => {
+    const cleaned = val === null || val === "" ? null : String(val).trim();
+    const numeric = cleaned && /^\d+$/.test(cleaned) ? Number(cleaned) : cleaned;
+    setListingEdit(uid, { area_m2: numeric });
+    refreshListingFromEdits(uid);
+    hapticNotification("success");
+    modalCallbacks.onListingUpdated?.(uid);
+    if (detailDialog?.open && currentDetailUid === uid) {
+      renderDetailContent(getListingByUid(uid));
+    }
+    if (areaDialog.open) areaDialog.close();
+  };
+
+  body.querySelector("#areaEditForm")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const val = body.querySelector("#areaInput")?.value || "";
+    saveArea(val);
+  });
+
+  body.querySelectorAll("[data-area-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      saveArea(btn.dataset.areaPreset);
+    });
+  });
+
+  body.querySelector("[data-area-clear]")?.addEventListener("click", () => {
+    saveArea(null);
+  });
+
+  if (!areaDialog.open) areaDialog.showModal();
+  syncTelegramBackButton();
+}
+
+export function refreshOpenModals() {
+  if (detailDialog?.open && currentDetailUid) {
+    renderDetailContent(getListingByUid(currentDetailUid));
+  }
+  if (statusDialog?.open && currentStatusUid) {
+    openStatusModal(currentStatusUid);
+  }
+  if (featureDialog?.open && currentFeatureUid) {
+    openFeatureModal(currentFeatureUid);
+  }
+  if (areaDialog?.open && currentAreaUid) {
+    openAreaModal(currentAreaUid);
+  }
+  if (lightboxDialog?.open) {
+    renderLightbox();
+  }
+}
+
+export function initModals(callbacks = {}) {
+  modalCallbacks = callbacks;
+
+  [filtersDialog, statusDialog, featureDialog, areaDialog, detailDialog, lightboxDialog].forEach(setupDialogLightDismiss);
+
+  document.getElementById("modalFavBtn")?.addEventListener("click", () => {
+    if (!currentDetailUid) return;
+    hapticImpact("light");
+    const isFav = toggleFavorite(currentDetailUid);
+    document.getElementById("modalFavBtn").textContent = isFav ? `❤️ ${t("inFav")}` : `🤍 ${t("addFav")}`;
+    modalCallbacks.onListingUpdated?.(currentDetailUid);
+  });
+
+  document.getElementById("modalZoomBtn")?.addEventListener("click", () => {
+    if (!currentDetailUid) return;
+    const uid = currentDetailUid;
+    detailDialog?.close();
+    modalCallbacks.onZoomToListing?.(uid);
+  });
+
+  document.getElementById("lbPrev")?.addEventListener("click", () => stepLightbox(-1));
+  document.getElementById("lbNext")?.addEventListener("click", () => stepLightbox(1));
+
+  document.getElementById("lbDots")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-dot-idx]");
+    if (!b) return;
+    lbState.idx = Number(b.dataset.dotIdx);
+    renderLightbox();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!lightboxDialog?.open) return;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      stepLightbox(-1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      stepLightbox(1);
+    }
+  });
+
+  // Touch swipe inside Lightbox stage
+  const lbStage = document.getElementById("lbStage");
+  if (lbStage) {
+    let touchStartX = 0;
+    let touchActive = false;
+    lbStage.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchActive = true;
+      }
+    }, { passive: true });
+    lbStage.addEventListener("touchend", (e) => {
+      if (!touchActive) return;
+      touchActive = false;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 40) {
+        stepLightbox(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+  }
+}

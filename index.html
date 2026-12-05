@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("danang_crm_scheme");
+        if (saved === "light" || saved === "dark") {
+          document.querySelector('meta[name="color-scheme"]').content = saved;
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <title>Da Nang Rentals CRM</title>
+
+  <!-- Telegram Mini App SDK (non-blocking; safe fallback in standard browsers) -->
+  <script async src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Leaflet & MarkerCluster -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="">
+
+  <!-- Modular App Styles -->
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/map.css">
+  <link rel="stylesheet" href="./css/modals.css">
+</head>
+<body data-view="split" data-sheet="peek">
+  <header class="topbar">
+    <div class="brand">
+      <h1 data-i18n="appTitle">🏠 Da Nang CRM</h1>
+      <span class="stats-pill" id="statsPill" data-i18n="loading">Loading…</span>
+      <span class="sync-pill" id="syncPill" hidden>☁️</span>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="segmented desktop-only" role="group" data-i18n-aria="viewModeLabel" aria-label="View mode">
+        <button type="button" class="seg-btn" data-view-btn="split" aria-pressed="true" data-i18n="viewSplit">🗺 Split</button>
+        <button type="button" class="seg-btn" data-view-btn="map" aria-pressed="false" data-i18n="viewMap">🌍 Map</button>
+        <button type="button" class="seg-btn" data-view-btn="grid" aria-pressed="false" data-i18n="viewGrid">📋 Grid</button>
+      </div>
+
+      <div class="segmented lang-switch" role="group" aria-label="Language">
+        <button type="button" class="seg-btn" data-lang-btn="en" aria-pressed="true">EN</button>
+        <button type="button" class="seg-btn" data-lang-btn="vi" aria-pressed="false">VI</button>
+        <button type="button" class="seg-btn" data-lang-btn="ru" aria-pressed="false">RU</button>
+      </div>
+
+      <button type="button" class="icon-btn export-btn" id="exportJsonBtn" data-i18n-title="exportJsonTitle" title="Export updated listings.json">
+        <span>⬇</span>
+        <span class="btn-label" data-i18n="exportJson">Export JSON</span>
+        <span class="badge-count" id="editsCountBadge" hidden>0</span>
+      </button>
+
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="Toggle theme">🌙</button>
+    </div>
+  </header>
+
+  <search class="filters-bar" id="filtersBar" data-i18n-aria="filtersLabel" aria-label="Property filters">
+    <div class="filters-primary-row">
+      <div class="search-input-wrap">
+        <input id="searchInput" class="input-sm input-search" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Street, building, chat…" data-i18n-aria="searchAria" aria-label="Search">
+      </div>
+
+      <button type="button" class="icon-btn mobile-only all-filters-btn" id="openFiltersBtn">
+        <span>⚙️</span>
+        <span data-i18n="allFilters">Filters</span>
+        <span class="badge-count" id="activeFiltersBadge" hidden>0</span>
+      </button>
+
+      <button type="button" class="icon-btn mobile-only mobile-view-toggle" id="mobileSheetToggleBtn">
+        <span id="mobileSheetToggleLabel" data-i18n="showList">📋 List</span>
+      </button>
+    </div>
+
+    <!-- Quick status filter chips (visible on both Mobile & Desktop) -->
+    <div class="filters-scroll-row">
+      <div class="ctrl-group" id="statusGroup">
+        <span class="ctrl-label desktop-only" data-i18n="filterStatus">Status:</span>
+        <button type="button" class="chip chip-status" data-status-filter="all" aria-pressed="true" data-i18n="statusFilterAll">All</button>
+        <button type="button" class="chip chip-status" data-status-filter="available" aria-pressed="false">
+          <span class="status-dot dot-available"></span>
+          <span data-i18n="statusFilterAvailable">Available now</span>
+        </button>
+        <button type="button" class="chip chip-status" data-status-filter="soon" aria-pressed="false">
+          <span class="status-dot dot-soon"></span>
+          <span data-i18n="statusFilterSoon">Freeing ≤14d</span>
+        </button>
+        <button type="button" class="chip chip-status" data-status-filter="rented" aria-pressed="false">
+          <span class="status-dot dot-rented"></span>
+          <span data-i18n="statusFilterRented">Rented</span>
+        </button>
+      </div>
+
+      <div class="ctrl-group">
+        <button type="button" class="chip" id="favOnlyBtn" aria-pressed="false">
+          <span>❤️</span>
+          <span data-i18n="favoritesOnly">Saved</span>
+        </button>
+      </div>
+
+      <div class="ctrl-group desktop-only" id="roomGroup">
+        <span class="ctrl-label" data-i18n="filterType">Type:</span>
+        <button type="button" class="chip" data-room="3BR" aria-pressed="false" data-i18n="room3BR">3 bedroom</button>
+        <button type="button" class="chip" data-room="2BR" aria-pressed="false" data-i18n="room2BR">2 bedroom</button>
+        <button type="button" class="chip" data-room="1BR" aria-pressed="false" data-i18n="room1BR">1 bedroom</button>
+        <button type="button" class="chip" data-room="Duplex" aria-pressed="false" data-i18n="roomDuplex">Duplex</button>
+        <button type="button" class="chip" data-room="Penthouse" aria-pressed="false" data-i18n="roomPenthouse">Penthouse</button>
+        <button type="button" class="chip" data-room="House/Villa" aria-pressed="false" data-i18n="roomHouse">House / Villa</button>
+        <button type="button" class="chip" data-room="Studio" aria-pressed="false" data-i18n="roomStudio">Studio</button>
+        <button type="button" class="chip" data-room="Other" aria-pressed="false" data-i18n="roomOther">Other</button>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label desktop-only" data-i18n="filterPrice">Price (M):</span>
+        <input id="minPrice" class="input-sm input-num desktop-only" type="number" step="0.5" min="0" data-i18n-placeholder="minPlaceholder" placeholder="Min">
+        <span class="desktop-only">–</span>
+        <input id="maxPrice" class="input-sm input-num desktop-only" type="number" step="0.5" min="0" data-i18n-placeholder="maxPlaceholder" placeholder="Max">
+        <button type="button" class="chip" data-maxp="9" aria-pressed="false">≤9M</button>
+        <button type="button" class="chip" data-maxp="11" aria-pressed="false">≤11M</button>
+        <button type="button" class="chip" data-maxp="13" aria-pressed="false">≤13M</button>
+        <button type="button" class="chip" data-maxp="18" aria-pressed="false">≤18M</button>
+      </div>
+
+      <div class="ctrl-group" id="beachGroup">
+        <span class="ctrl-label desktop-only" data-i18n="filterBeach">Beach:</span>
+        <button type="button" class="chip" data-beach="300" aria-pressed="false" data-i18n="beach300">≤300m</button>
+        <button type="button" class="chip" data-beach="600" aria-pressed="false" data-i18n="beach600">≤600m</button>
+        <button type="button" class="chip" data-beach="1000" aria-pressed="false" data-i18n="beach1000">≤1km</button>
+        <button type="button" class="chip desktop-only" data-beach="2000" aria-pressed="false" data-i18n="beach2000">≤2km</button>
+      </div>
+
+      <div class="ctrl-group desktop-only" id="termGroup">
+        <span class="ctrl-label" data-i18n="filterTerm">Min term:</span>
+        <button type="button" class="chip" data-term="1" aria-pressed="false" data-i18n="termMax1">≤ 1 mo</button>
+        <button type="button" class="chip" data-term="3" aria-pressed="false" data-i18n="termMax3">≤ 3 mo</button>
+        <button type="button" class="chip" data-term="6" aria-pressed="false" data-i18n="termMax6">≤ 6 mo</button>
+        <button type="button" class="chip" data-term="12" aria-pressed="false" data-i18n="term12Plus">12+ mo</button>
+        <label class="chip chip-chk">
+          <input type="checkbox" id="includeUnknownTermChk" checked>
+          <span data-i18n="includeUnknownTerm">+ no term</span>
+        </label>
+      </div>
+
+      <div class="ctrl-group desktop-only" id="sourceGroup">
+        <span class="ctrl-label" data-i18n="filterSources">TG chats:</span>
+      </div>
+
+      <div class="ctrl-group desktop-only sort-group">
+        <label class="ctrl-label" for="sortSelect" data-i18n="sortLabel">Sort:</label>
+        <select id="sortSelect" class="input-sm">
+          <option value="newest" data-i18n="sortNewest">Newest first</option>
+          <option value="price_asc" data-i18n="sortPriceAsc">Price: low to high</option>
+          <option value="price_desc" data-i18n="sortPriceDesc">Price: high to low</option>
+          <option value="beach_asc" data-i18n="sortBeachAsc">Closest to beach</option>
+          <option value="rooms_desc" data-i18n="sortRoomsDesc">3/2BR &amp; Villa first</option>
+        </select>
+      </div>
+    </div>
+  </search>
+
+  <main class="workspace" id="workspace" data-view="split">
+    <section class="list-pane" id="listPane" data-i18n-aria="listPaneLabel" aria-label="Property list">
+      <div class="sheet-handle-bar mobile-only" id="sheetHandleBar">
+        <div class="sheet-grabber" aria-hidden="true"></div>
+      </div>
+
+      <div class="list-subbar">
+        <span id="listSummary" class="list-summary">0 listings</span>
+        <div class="list-subbar-actions">
+          <select id="mobileSortSelect" class="input-sm mobile-only" aria-label="Sort">
+            <option value="newest" data-i18n="sortNewest">Newest</option>
+            <option value="price_asc" data-i18n="sortPriceAsc">Price ↑</option>
+            <option value="price_desc" data-i18n="sortPriceDesc">Price ↓</option>
+            <option value="beach_asc" data-i18n="sortBeachAsc">Beach ↑</option>
+            <option value="rooms_desc" data-i18n="sortRoomsDesc">Rooms ↓</option>
+          </select>
+          <button type="button" class="mini-btn" id="resetFiltersBtn" data-i18n="resetFilters">↺ Reset</button>
+        </div>
+      </div>
+
+      <div class="cards-list" id="cardsList"></div>
+    </section>
+
+    <section class="map-pane" data-i18n-aria="mapPaneLabel" aria-label="Da Nang apartments map">
+      <div class="map-overlay-ctrl">
+        <label class="map-bounds-lbl">
+          <input type="checkbox" id="mapBoundsChk">
+          <span data-i18n="mapBoundsOnly">In map area</span>
+        </label>
+        <button type="button" class="mini-btn" id="fitMapBtn" data-i18n="fitMap">🎯 Fit all</button>
+      </div>
+      <div id="map" class="map-dark-tiles"></div>
+      <div class="map-legend desktop-only">
+        <span class="legend-item"><span class="chip-dot dot-available"></span> <span data-i18n="statusAvailable">Available</span></span>
+        <span class="legend-item"><span class="chip-dot dot-available-until"></span> <span data-i18n="statusAvailableUntilShort">Until date</span></span>
+        <span class="legend-item"><span class="chip-dot dot-rented"></span> <span data-i18n="statusRented">Rented</span></span>
+        <span class="legend-item"><span class="chip-dot" style="background:#6d28d9"></span> 2–3BR / Duplex</span>
+        <span class="legend-item"><span class="chip-dot" style="background:#0f62fe"></span> 1BR</span>
+        <span class="legend-item"><span class="chip-dot" style="background:#0e8a5f"></span> <span data-i18n="roomHouse">House / Villa</span></span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile All Filters Bottom Sheet -->
+  <dialog class="sheet-modal" id="filtersDialog" closedby="any" aria-labelledby="filtersDialogTitle">
+    <div class="sheet-shell">
+      <div class="modal-head">
+        <h2 id="filtersDialogTitle" data-i18n="allFilters">All Filters</h2>
+        <button type="button" class="mini-btn" id="sheetResetFiltersBtn" data-i18n="resetFilters">↺ Reset</button>
+        <form method="dialog" style="margin:0">
+          <button type="submit" class="icon-btn" data-i18n="done">Done</button>
+        </form>
+      </div>
+      <div class="sheet-body" id="filtersDialogBody">
+        <div class="filter-section">
+          <div class="ctrl-label" data-i18n="filterType">Property Type</div>
+          <div class="ctrl-group" id="mobileRoomGroup">
+            <button type="button" class="chip" data-room="3BR" aria-pressed="false" data-i18n="room3BR">3 bedroom</button>
+            <button type="button" class="chip" data-room="2BR" aria-pressed="false" data-i18n="room2BR">2 bedroom</button>
+            <button type="button" class="chip" data-room="1BR" aria-pressed="false" data-i18n="room1BR">1 bedroom</button>
+            <button type="button" class="chip" data-room="Duplex" aria-pressed="false" data-i18n="roomDuplex">Duplex</button>
+            <button type="button" class="chip" data-room="Penthouse" aria-pressed="false" data-i18n="roomPenthouse">Penthouse</button>
+            <button type="button" class="chip" data-room="House/Villa" aria-pressed="false" data-i18n="roomHouse">House / Villa</button>
+            <button type="button" class="chip" data-room="Studio" aria-pressed="false" data-i18n="roomStudio">Studio</button>
+            <button type="button" class="chip" data-room="Other" aria-pressed="false" data-i18n="roomOther">Other</button>
+          </div>
+        </div>
+
+        <div class="filter-section">
+          <div class="ctrl-label" data-i18n="filterPrice">Price (M VND)</div>
+          <div class="ctrl-group">
+            <input id="mobileMinPrice" class="input-sm input-num" type="number" step="0.5" min="0" data-i18n-placeholder="minPlaceholder" placeholder="Min">
+            <span>–</span>
+            <input id="mobileMaxPrice" class="input-sm input-num" type="number" step="0.5" min="0" data-i18n-placeholder="maxPlaceholder" placeholder="Max">
+          </div>
+        </div>
+
+        <div class="filter-section">
+          <div class="ctrl-label" data-i18n="filterBeach">Distance to beach</div>
+          <div class="ctrl-group">
+            <button type="button" class="chip" data-beach="300" aria-pressed="false" data-i18n="beach300">≤300m</button>
+            <button type="button" class="chip" data-beach="600" aria-pressed="false" data-i18n="beach600">≤600m</button>
+            <button type="button" class="chip" data-beach="1000" aria-pressed="false" data-i18n="beach1000">≤1km</button>
+            <button type="button" class="chip" data-beach="2000" aria-pressed="false" data-i18n="beach2000">≤2km</button>
+          </div>
+        </div>
+
+        <div class="filter-section">
+          <div class="ctrl-label" data-i18n="filterTerm">Minimum Lease Term</div>
+          <div class="ctrl-group">
+            <button type="button" class="chip" data-term="1" aria-pressed="false" data-i18n="termMax1">≤ 1 mo</button>
+            <button type="button" class="chip" data-term="3" aria-pressed="false" data-i18n="termMax3">≤ 3 mo</button>
+            <button type="button" class="chip" data-term="6" aria-pressed="false" data-i18n="termMax6">≤ 6 mo</button>
+            <button type="button" class="chip" data-term="12" aria-pressed="false" data-i18n="term12Plus">12+ mo</button>
+            <label class="chip chip-chk">
+              <input type="checkbox" id="mobileIncludeUnknownTermChk" checked>
+              <span data-i18n="includeUnknownTerm">+ no term</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="filter-section">
+          <div class="ctrl-label" data-i18n="filterSources">Telegram Channels</div>
+          <div class="ctrl-group" id="mobileSourceGroup"></div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Quick Status & Realtor Note Modal -->
+  <dialog class="status-modal" id="statusDialog" closedby="any" aria-labelledby="statusDialogTitle">
+    <div class="modal-shell">
+      <div class="modal-head">
+        <h2 id="statusDialogTitle" data-i18n="statusModalTitle">Availability &amp; Note</h2>
+        <form method="dialog" style="margin:0">
+          <button type="submit" class="icon-btn" data-i18n-aria="close" aria-label="Close">✖</button>
+        </form>
+      </div>
+      <div class="status-modal-body" id="statusDialogBody"></div>
+    </div>
+  </dialog>
+
+  <!-- Quick Amenities Modal -->
+  <dialog class="status-modal" id="featureDialog" closedby="any" aria-labelledby="featureDialogTitle">
+    <div class="modal-shell">
+      <div class="modal-head">
+        <h2 id="featureDialogTitle" data-i18n="featureModalTitle">Property Amenities</h2>
+        <form method="dialog" style="margin:0">
+          <button type="submit" class="icon-btn" data-i18n-aria="close" aria-label="Close">✖</button>
+        </form>
+      </div>
+      <div class="status-modal-body" id="featureDialogBody"></div>
+    </div>
+  </dialog>
+
+  <!-- Quick Area Editor Modal -->
+  <dialog class="status-modal" id="areaDialog" closedby="any" aria-labelledby="areaDialogTitle">
+    <div class="modal-shell">
+      <div class="modal-head">
+        <h2 id="areaDialogTitle" data-i18n="areaModalTitle">Property Area (m²)</h2>
+        <form method="dialog" style="margin:0">
+          <button type="submit" class="icon-btn" data-i18n-aria="close" aria-label="Close">✖</button>
+        </form>
+      </div>
+      <div class="status-modal-body" id="areaDialogBody"></div>
+    </div>
+  </dialog>
+
+  <!-- Listing Detail Modal -->
+  <dialog class="detail-modal" id="detailDialog" closedby="any" aria-labelledby="modalTitle">
+    <div class="modal-shell">
+      <div class="modal-head">
+        <h2 id="modalTitle">Listing</h2>
+        <div class="modal-head-actions">
+          <button type="button" class="icon-btn" id="modalFavBtn">🤍</button>
+          <button type="button" class="icon-btn" id="modalZoomBtn" data-i18n="onMap">📍 Map</button>
+          <a class="icon-btn btn-tg" id="modalTgLink" href="#" target="_blank" rel="noopener">✈️ Telegram</a>
+          <a class="icon-btn" id="modalMapLink" href="#" target="_blank" rel="noopener">🗺 Maps</a>
+          <form method="dialog" style="margin:0">
+            <button type="submit" class="icon-btn" data-i18n-aria="close" aria-label="Close">✖</button>
+          </form>
+        </div>
+      </div>
+      <div class="info-col" id="modalBody">
+        <div class="thumb-strip modal-thumbs" id="modalThumbs"></div>
+        <div id="modalStatusPanel"></div>
+        <div id="modalContactPanel"></div>
+        <div id="modalFeaturesPanel"></div>
+        <div class="info-grid" id="modalKvGrid"></div>
+        <div>
+          <div class="ctrl-label" style="margin-block-end:0.3rem" data-i18n="rawListingText">Original Listing Text</div>
+          <pre class="raw-text" id="modalRawText"></pre>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Fullscreen Lightbox Gallery -->
+  <dialog class="lightbox-modal" id="lightboxDialog" closedby="any" aria-labelledby="lbTitle">
+    <div class="lb-shell">
+      <div class="lb-top">
+        <span class="lb-title" id="lbTitle">Photos</span>
+        <span id="lbCounter" class="lb-counter">1 / 1</span>
+        <a class="icon-btn btn-tg" id="lbTgLink" href="#" target="_blank" rel="noopener">✈️ Telegram</a>
+        <form method="dialog" style="margin:0">
+          <button type="submit" class="icon-btn lb-close-btn" data-i18n="close">✖ Close</button>
+        </form>
+      </div>
+      <div class="lb-stage" id="lbStage">
+        <button type="button" class="lb-nav lb-prev" id="lbPrev" data-i18n-aria="prevPhoto" aria-label="Previous photo">‹</button>
+        <img class="lb-img" id="lbImg" alt="Property photo" referrerpolicy="no-referrer">
+        <video class="lb-img" id="lbVideo" controls playsinline preload="metadata" hidden></video>
+        <span class="lb-video-badge" id="lbVideoBadge" hidden data-i18n="videoPreview">▶ Video preview (open in Telegram)</span>
+        <button type="button" class="lb-nav lb-next" id="lbNext" data-i18n-aria="nextPhoto" aria-label="Next photo">›</button>
+      </div>
+      <div class="lb-bottom">
+        <div class="lb-dots" id="lbDots"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Unauthorized Admin Gate (shown when non-admin opens Telegram Mini App) -->
+  <section class="auth-gate" id="authGate" hidden>
+    <div class="auth-gate-card">
+      <h2 data-i18n="authGateTitle">Admin Access Required</h2>
+      <p id="authGateDesc" data-i18n="authGateDesc">This CRM panel is currently restricted to approved admins.</p>
+      <div class="auth-gate-user" id="authGateUser"></div>
+      <button type="button" class="tg-primary-btn" id="authRequestBtn" data-i18n="authGateBtn">🔐 Request Access</button>
+    </div>
+  </section>
+
+  <!-- Toast feedback -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Leaflet & MarkerCluster scripts -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
+
+  <!-- App entry point (native ES modules) -->
+  <script type="module" src="./js/main.js"></script>
+  <script>
+    if (location.protocol === "file:") {
+      var pill = document.getElementById("statsPill");
+      if (pill) pill.textContent = "Run HTTP server";
+      var list = document.getElementById("cardsList");
+      if (list) {
+        list.innerHTML = '<div class="empty-state" style="padding:1.5rem;text-align:left;line-height:1.5;">' +
+          '<strong>⚠️ Откройте через локальный HTTP-сервер</strong><br>' +
+          'Браузер блокирует ES-модули и fetch() по протоколу <code>file://</code>.<br><br>' +
+          'Запустите в папке проекта:<br>' +
+          '<code>python3 -m http.server 8080</code><br>' +
+          'и откройте <a href="http://127.0.0.1:8080/">http://127.0.0.1:8080/</a>' +
+          '</div>';
+      }
+      document.body.dataset.sheet = "half";
+    }
+  </script>
+</body>
+</html>

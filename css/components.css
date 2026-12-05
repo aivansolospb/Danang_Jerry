@@ -1,0 +1,622 @@
+/* Components: Filter chips, CRM Cards, Swipeable Carousel, Status Badges, Landlord Contact Bar, Toast */
+
+.chip {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 0.24rem 0.56rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  white-space: nowrap;
+  transition: background-color 0.14s, border-color 0.14s, color 0.14s;
+}
+
+.chip:hover {
+  background: var(--surface-2);
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.chip-chk {
+  user-select: none;
+}
+
+.chip-chk input {
+  margin: 0;
+}
+
+.chip-cnt {
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chip[aria-pressed="true"] .chip-cnt {
+  color: var(--accent);
+  opacity: 0.85;
+}
+
+/* Status Dots & Badges */
+.status-dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.dot-available { background: var(--status-available-dot); }
+.dot-available-until { background: var(--status-until-dot); }
+.dot-soon { background: var(--status-soon-dot); }
+.dot-rented { background: var(--status-rented-dot); }
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.status-badge.status-available {
+  background: var(--status-available-bg);
+  color: var(--status-available);
+}
+
+.status-badge.status-available_until {
+  background: var(--status-until-bg);
+  color: var(--status-until);
+}
+
+.status-badge.status-rented {
+  background: var(--status-rented-bg);
+  color: var(--status-rented);
+}
+
+.status-badge.status-soon-pill {
+  background: var(--status-soon-bg);
+  color: var(--status-soon);
+}
+
+/* Listing Card */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.72rem 0.82rem;
+  display: grid;
+  gap: 0.45rem;
+  cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+  transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
+  text-align: start;
+  inline-size: 100%;
+}
+
+.card:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+
+.card.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.card.is-rented {
+  opacity: 0.62;
+}
+
+.card.is-rented:hover,
+.card.is-rented.is-selected {
+  opacity: 0.96;
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.34rem;
+  flex-wrap: wrap;
+}
+
+.badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.14rem 0.45rem;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.badge-2br { background: var(--br2-soft); color: var(--br2); }
+.badge-1br { background: var(--accent-soft); color: var(--accent); }
+.badge-house { background: var(--house-soft); color: var(--house); }
+.badge-studio { background: var(--studio-soft); color: var(--studio); }
+.badge-src { font-weight: 500; color: var(--muted); }
+
+.price {
+  font-weight: 800;
+  font-size: 0.98rem;
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.card-status-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.card-loc {
+  font-weight: 650;
+  font-size: 0.9rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem 0.58rem;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.beach-pill {
+  color: var(--house);
+  font-weight: 600;
+}
+
+/* Apartment Perks / Features Pills + Add (+) Button */
+.feature-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.feature-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.14rem 0.48rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.feature-pill-custom {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--accent);
+}
+
+.feature-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.14rem 0.48rem;
+  border-radius: 999px;
+  border: 1px dashed var(--accent);
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.feature-add-btn:hover {
+  background: var(--accent-soft);
+}
+
+/* Swipeable Card Photo Carousel */
+.card-carousel {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-2);
+  aspect-ratio: 16 / 10;
+}
+
+.carousel-track {
+  display: flex;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+
+.carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.carousel-slide {
+  flex: 0 0 100%;
+  inline-size: 100%;
+  block-size: 100%;
+  scroll-snap-align: start;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: zoom-in;
+  position: relative;
+  display: block;
+}
+
+.carousel-slide img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.carousel-counter {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 6px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  font-size: 0.69rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.carousel-video-badge {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: 6px;
+  background: rgba(225, 29, 72, 0.88);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.carousel-nav {
+  position: absolute;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(15, 23, 42, 0.65);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.card-carousel:hover .carousel-nav {
+  opacity: 1;
+}
+
+.carousel-prev { inset-inline-start: 6px; }
+.carousel-next { inset-inline-end: 6px; }
+
+.carousel-dots {
+  position: absolute;
+  inset-block-end: 6px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.45);
+  pointer-events: none;
+}
+
+.carousel-dot {
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.carousel-dot.is-active {
+  background: #fff;
+  transform: scale(1.2);
+}
+
+/* Thumbnail grid (used in Detail modal & Map popup) */
+.thumb-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.thumb-btn {
+  position: relative;
+  border: 0;
+  padding: 0;
+  background: var(--surface-2);
+  border-radius: 6px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  cursor: zoom-in;
+  display: block;
+}
+
+.thumb-btn img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  transition: transform 0.15s;
+}
+
+.thumb-btn:hover img {
+  transform: scale(1.06);
+}
+
+.thumb-more,
+.thumb-video-tag {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.52);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.thumb-video-tag {
+  inset: auto 4px 4px auto;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+/* Agent Note Preview */
+.agent-note-preview {
+  background: var(--status-soon-bg);
+  color: var(--text);
+  border-inline-start: 3px solid var(--status-soon-dot);
+  padding: 0.34rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+
+/* Landlord Quick Contact Bar */
+.contact-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.38rem 0.48rem;
+  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.contact-phone {
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-inline-end: auto;
+  color: var(--text);
+}
+
+.contact-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 7px;
+  padding: 0.22rem 0.48rem;
+  font-size: 0.73rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+}
+
+.contact-btn:hover {
+  filter: brightness(0.96);
+}
+
+.contact-btn-zalo {
+  background: var(--zalo-soft);
+  color: var(--zalo);
+  border-color: transparent;
+}
+
+.contact-btn-wa {
+  background: var(--whatsapp-soft);
+  color: var(--whatsapp);
+  border-color: transparent;
+}
+
+/* Card Actions */
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem;
+  padding-block-start: 0.28rem;
+  border-block-start: 1px dashed var(--border);
+}
+
+.mini-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 7px;
+  padding: 0.22rem 0.52rem;
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+}
+
+.mini-btn:hover {
+  background: var(--surface-2);
+}
+
+.mini-btn.fav-active {
+  color: var(--fav);
+  border-color: var(--fav);
+}
+
+.btn-tg {
+  background: var(--accent);
+  color: var(--accent-text) !important;
+  border-color: var(--accent);
+}
+
+.tg-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  background: var(--accent);
+  color: var(--accent-text) !important;
+  border: 0;
+  padding: 0.44rem 0.72rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  inline-size: 100%;
+}
+
+.load-more-btn {
+  margin: 0.4rem auto;
+  padding: 0.48rem 1.05rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 9px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+
+.load-more-btn:hover {
+  background: var(--surface-2);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Toast Notification */
+.toast {
+  position: fixed;
+  inset-block-end: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: 2500;
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 0.52rem 1rem;
+  border-radius: 999px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.sync-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.sync-pill[data-sync="synced"] {
+  background: var(--status-available-bg);
+  color: var(--status-available);
+}
+
+.sync-pill[data-sync="error"] {
+  background: var(--status-rented-bg);
+  color: var(--status-rented);
+}
+
+.auth-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+}
+
+.auth-gate-card {
+  max-inline-size: 400px;
+  inline-size: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.4rem;
+  box-shadow: var(--shadow-lg);
+  display: grid;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.auth-gate-card h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.auth-gate-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.auth-gate-user {
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--surface-2);
+  padding: 0.45rem 0.7rem;
+  border-radius: 9px;
+}

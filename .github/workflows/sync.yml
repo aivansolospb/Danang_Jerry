@@ -1,0 +1,45 @@
+name: Sync Telegram Listings
+
+on:
+  schedule:
+    # Run every 6 hours automatically
+    - cron: "15 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js (for Google Maps JS pin resolver)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run public Telegram group sync into Cloudflare KV
+        env:
+          SYNC_WORKER_URL: ${{ secrets.SYNC_WORKER_URL }}
+          SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+        run: python3 scripts/sync_public.py
+
+      - name: Commit updated geocode cache & sync cursor if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/geocode_cache.json data/sync_state.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update geocode cache & sync state"
+            git push
+          else
+            echo "No cache/state changes."
+          fi

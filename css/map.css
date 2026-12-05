@@ -1,0 +1,261 @@
+/* Leaflet map, custom price pins with availability status, clusters, and popups */
+
+.map-pane {
+  position: relative;
+  min-block-size: 0;
+  block-size: 100%;
+}
+
+#map {
+  inline-size: 100%;
+  block-size: 100%;
+  z-index: 1;
+  background: var(--surface-2);
+}
+
+html[data-theme="dark"] .map-dark-tiles .leaflet-tile-pane {
+  filter: invert(0.92) hue-rotate(180deg) brightness(0.94) contrast(0.9);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .map-dark-tiles .leaflet-tile-pane {
+    filter: invert(0.92) hue-rotate(180deg) brightness(0.94) contrast(0.9);
+  }
+}
+
+.map-overlay-ctrl {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 54px;
+  z-index: 500;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.32rem 0.58rem;
+  box-shadow: var(--shadow);
+  font-size: 0.78rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.map-bounds-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  cursor: pointer;
+}
+
+.map-legend {
+  position: absolute;
+  inset-block-end: 12px;
+  inset-inline-start: 12px;
+  z-index: 500;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.34rem 0.65rem;
+  box-shadow: var(--shadow);
+  font-size: 0.74rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.chip-dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* Price Pins with Availability Indicator */
+.price-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.34);
+  font-variant-numeric: tabular-nums;
+  transform: translate(-50%, -50%);
+  transition: transform 0.12s, opacity 0.15s;
+  cursor: pointer;
+}
+
+.price-pin:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+/* Vertical Price Stack for co-located apartments (works on Desktop & Mobile touch) */
+.pin-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+
+.pin-stack .price-pin {
+  transform: none;
+  margin: 0;
+  min-block-size: 22px;
+  padding: 2px 8px;
+}
+
+.pin-stack .price-pin:hover {
+  transform: scale(1.07);
+}
+
+.pin-more {
+  background: #0f172a;
+  border-color: #cbd5e1;
+  font-size: 10.5px;
+}
+
+.leaflet-marker-icon:hover {
+  z-index: 1200 !important;
+}
+
+.pin-2br { background: #6d28d9; }
+.pin-1br { background: #0f62fe; }
+.pin-house { background: #0e8a5f; }
+.pin-studio { background: #475569; }
+
+.pin-status-dot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  flex-shrink: 0;
+}
+
+.pin-status-available .pin-status-dot { background: #22c55e; }
+.pin-status-available_until .pin-status-dot { background: #a3e635; }
+.pin-status-rented .pin-status-dot { background: #ef4444; }
+
+.pin-rented {
+  opacity: 0.56;
+  background: #64748b !important;
+  border-color: #cbd5e1;
+}
+
+.pin-fav {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 2px #e11d48, 0 3px 10px rgba(0, 0, 0, 0.38);
+}
+
+/* Dark theme Leaflet controls */
+html[data-theme="dark"] .leaflet-control-layers,
+html[data-theme="dark"] .leaflet-bar a,
+html[data-theme="dark"] .leaflet-popup-content-wrapper,
+html[data-theme="dark"] .leaflet-popup-tip {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* Map Popup */
+.popup-box {
+  inline-size: 305px;
+  font-family: system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  display: grid;
+  gap: 7px;
+}
+
+.popup-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.popup-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.55rem;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.popup-beach {
+  color: var(--house);
+  font-weight: 600;
+}
+
+.popup-box .thumb-strip {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.popup-box .thumb-btn {
+  border-radius: 8px;
+}
+
+.popup-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.popup-spot-list {
+  display: grid;
+  gap: 6px;
+  max-block-size: 270px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline-end: 2px;
+}
+
+.popup-spot-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+  cursor: pointer;
+  text-align: start;
+  inline-size: 100%;
+}
+
+.popup-spot-row:hover {
+  border-color: var(--accent);
+}
+
+.popup-spot-thumb {
+  inline-size: 48px;
+  block-size: 38px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--surface);
+}
+
+@media (max-width: 767px) {
+  .map-overlay-ctrl {
+    inset-block-start: auto;
+    inset-block-end: calc(86px + env(safe-area-inset-bottom, 0px));
+    inset-inline-start: 10px;
+  }
+
+  .leaflet-top {
+    top: 112px;
+  }
+}

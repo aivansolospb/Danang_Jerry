@@ -1,0 +1,12 @@
+name = "danang-crm-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+APP_URL = "https://aivansolospb.github.io/Danang_Jerry/"
+ALLOWED_ORIGIN = "https://aivansolospb.github.io"
+
+[[kv_namespaces]]
+binding = "DANANG_CRM_KV"
+# Replace with the ID printed by: npx wrangler kv namespace create DANANG_CRM_KV
+id = "a8c221f8e64a465c9167e8e55dd697ad"

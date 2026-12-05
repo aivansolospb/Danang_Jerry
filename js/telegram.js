@@ -1,0 +1,154 @@
+// Isolated Telegram WebApp SDK integration with safe standard-browser fallbacks
+
+const getWebApp = () => window.Telegram?.WebApp || null;
+
+let backButtonHandler = null;
+let cachedHashInitData = null;
+
+function extractInitDataFromUrl() {
+  if (cachedHashInitData !== null) return cachedHashInitData;
+  try {
+    const hash = window.location.hash ? window.location.hash.slice(1) : "";
+    const params = new URLSearchParams(hash);
+    const raw = params.get("tgWebAppData");
+    if (raw) {
+      cachedHashInitData = raw;
+      return raw;
+    }
+    const stored = sessionStorage.getItem("__telegram__initParams");
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (parsed?.tgWebAppData) {
+        cachedHashInitData = parsed.tgWebAppData;
+        return cachedHashInitData;
+      }
+    }
+  } catch {}
+  cachedHashInitData = "";
+  return "";
+}
+
+export function getInitData() {
+  return getWebApp()?.initData || extractInitDataFromUrl() || "";
+}
+
+export function isTelegramEnv() {
+  return Boolean(getInitData());
+}
+
+export async function waitForTelegramReady() {
+  if (getWebApp() || !isTelegramEnv()) return;
+  const tgScript = document.querySelector('script[src*="telegram-web-app.js"]');
+  if (!tgScript) return;
+  await new Promise((resolve) => {
+    const timer = setTimeout(resolve, 1500);
+    tgScript.addEventListener("load", () => {
+      clearTimeout(timer);
+      resolve();
+    }, { once: true });
+    tgScript.addEventListener("error", () => {
+      clearTimeout(timer);
+      resolve();
+    }, { once: true });
+  });
+}
+
+export function initTelegram(onThemeChange) {
+  const tg = getWebApp();
+  if (!tg) return;
+
+  try {
+    tg.ready();
+    tg.expand?.();
+    applyTelegramThemeParams(tg);
+
+    tg.onEvent?.("themeChanged", () => {
+      applyTelegramThemeParams(tg);
+      onThemeChange?.(tg.colorScheme || null);
+    });
+
+    tg.BackButton?.onClick?.(() => {
+      if (typeof backButtonHandler === "function") {
+        backButtonHandler();
+      }
+    });
+  } catch {
+    // Graceful fallback when running outside Telegram
+  }
+}
+
+export function getTelegramUserLang() {
+  try {
+    return getWebApp()?.initDataUnsafe?.user?.language_code || null;
+  } catch {
+    return null;
+  }
+}
+
+export function getTelegramColorScheme() {
+  try {
+    const scheme = getWebApp()?.colorScheme;
+    return scheme === "dark" || scheme === "light" ? scheme : null;
+  } catch {
+    return null;
+  }
+}
+
+export function applyTelegramThemeParams(tg = getWebApp()) {
+  if (!tg?.themeParams) return;
+  const root = document.documentElement;
+  const tp = tg.themeParams;
+  const mapping = {
+    "--tg-theme-bg-color": tp.bg_color,
+    "--tg-theme-secondary-bg-color": tp.secondary_bg_color,
+    "--tg-theme-text-color": tp.text_color,
+    "--tg-theme-hint-color": tp.hint_color,
+    "--tg-theme-button-color": tp.button_color,
+    "--tg-theme-button-text-color": tp.button_text_color,
+  };
+  for (const [cssVar, val] of Object.entries(mapping)) {
+    if (val) root.style.setProperty(cssVar, val);
+  }
+}
+
+export function setBackButton(visible, onBack = null) {
+  backButtonHandler = visible ? onBack : null;
+  const tg = getWebApp();
+  if (!tg?.BackButton) return;
+  try {
+    if (visible) tg.BackButton.show();
+    else tg.BackButton.hide();
+  } catch {
+    // Ignore outside Telegram
+  }
+}
+
+export function hapticImpact(style = "light") {
+  try {
+    getWebApp()?.HapticFeedback?.impactOccurred?.(style);
+  } catch {}
+}
+
+export function hapticNotification(type = "success") {
+  try {
+    getWebApp()?.HapticFeedback?.notificationOccurred?.(type);
+  } catch {}
+}
+
+export function hapticSelection() {
+  try {
+    getWebApp()?.HapticFeedback?.selectionChanged?.();
+  } catch {}
+}
+
+export function openTelegramUrl(url) {
+  if (!url) return;
+  const tg = getWebApp();
+  if (tg?.openTelegramLink && url.startsWith("https://t.me/")) {
+    try {
+      tg.openTelegramLink(url);
+      return;
+    } catch {}
+  }
+  window.open(url, "_blank", "noopener");
+}
