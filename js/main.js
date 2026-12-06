@@ -1,7 +1,7 @@
 // Entry point: wires Telegram SDK, i18n, state, data loading, map, UI, and modals
 
-import { CONFIG } from "./config.js";
-import { getLang, normalizeLangCode, setLang, t } from "./i18n.js";
+import { CONFIG } from "./config.js?v=20261206g";
+import { getLang, normalizeLangCode, setLang, t } from "./i18n.js?v=20261206g";
 import {
   getStartParam,
   getTelegramColorScheme,
@@ -9,12 +9,12 @@ import {
   hapticImpact,
   initTelegram,
   waitForTelegramReady,
-} from "./telegram.js";
+} from "./telegram.js?v=20261206g";
 import {
   fetchCloudBootstrap,
   hasTelegramAuth,
   isCloudEnabled,
-} from "./cloud.js";
+} from "./cloud.js?v=20261206g";
 import {
   applyCloudState,
   isAdminMode,
@@ -24,7 +24,7 @@ import {
   setSyncStatusListener,
   state,
   toggleFavorite,
-} from "./state.js";
+} from "./state.js?v=20261206g";
 import {
   getAllListings,
   getFilteredListings,
@@ -32,7 +32,7 @@ import {
   getSourceCounts,
   loadListings,
   setRawListings,
-} from "./data.js";
+} from "./data.js?v=20261206g";
 import {
   bindCardListInteractions,
   initMobileSheet,
@@ -40,7 +40,7 @@ import {
   renderCards,
   setSheetState,
   syncFilterUI,
-} from "./ui.js";
+} from "./ui.js?v=20261206g";
 import {
   fitMapToListings,
   getMapBounds,
@@ -48,7 +48,7 @@ import {
   invalidateMapSize,
   rebuildMapMarkers,
   zoomToListing,
-} from "./map.js";
+} from "./map.js?v=20261206g";
 import {
   initModals,
   openAboutModal,
@@ -58,7 +58,7 @@ import {
   openLightbox,
   openStatusModal,
   refreshOpenModals,
-} from "./modals.js";
+} from "./modals.js?v=20261206g";
 
 function getSystemScheme() {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";

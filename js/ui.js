@@ -1,11 +1,11 @@
 // UI rendering: Realtor cards, swipeable photo carousel, status badges, contact bar, mobile bottom sheet, toast
 
-import { CONFIG, FEATURE_DEFS } from "./config.js";
-import { getRoomLabel, t } from "./i18n.js";
-import { favs, getClientNote, getEditedCount, isAdminMode, state } from "./state.js";
-import { daysUntilDate, formatPriceVnd, getListingDisplayId, isFreeingSoon, updateListingMedia } from "./data.js";
-import { isCloudEnabled, refreshListingMedia } from "./cloud.js";
-import { hapticImpact, hapticNotification, openTelegramUrl } from "./telegram.js";
+import { CONFIG, FEATURE_DEFS } from "./config.js?v=20261206g";
+import { getRoomLabel, t } from "./i18n.js?v=20261206g";
+import { favs, getClientNote, getEditedCount, isAdminMode, state } from "./state.js?v=20261206g";
+import { daysUntilDate, formatPriceVnd, getListingDisplayId, isFreeingSoon, updateListingMedia } from "./data.js?v=20261206g";
+import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206g";
+import { hapticImpact, hapticNotification, openTelegramUrl } from "./telegram.js?v=20261206g";
 
 export function buildJerryContactUrl(item) {
   const tg = item.tg_link || item.tg_url || "";

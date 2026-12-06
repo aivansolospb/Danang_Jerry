@@ -1,7 +1,7 @@
 // Data loader, localStorage merge, Haversine beach distance, phone normalization, filtering, sorting, JSON export
 
-import { CONFIG, DANANG_BEACH_SEGMENTS, ROOM_RANK } from "./config.js";
-import { agentEdits, favs, state } from "./state.js";
+import { CONFIG, DANANG_BEACH_SEGMENTS, ROOM_RANK } from "./config.js?v=20261206g";
+import { agentEdits, favs, state } from "./state.js?v=20261206g";
 
 let rawListings = [];
 let mergedListings = [];

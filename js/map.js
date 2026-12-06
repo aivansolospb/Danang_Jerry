@@ -1,10 +1,10 @@
 // Leaflet map initialization, clustering, vertical price stacks at zoom 16+, and interactive CRM popups
 
-import { CONFIG } from "./config.js";
-import { getRoomLabel, t } from "./i18n.js";
-import { favs, getClientNote, isAdminMode, state } from "./state.js";
-import { formatPriceVnd } from "./data.js";
-import { openTelegramUrl, hapticImpact } from "./telegram.js";
+import { CONFIG } from "./config.js?v=20261206g";
+import { getRoomLabel, t } from "./i18n.js?v=20261206g";
+import { favs, getClientNote, isAdminMode, state } from "./state.js?v=20261206g";
+import { formatPriceVnd } from "./data.js?v=20261206g";
+import { openTelegramUrl, hapticImpact } from "./telegram.js?v=20261206g";
 import {
   buildContactBarHtml,
   buildFeaturesHtml,
@@ -15,7 +15,7 @@ import {
   escapeHtml,
   formatBeachDist,
   updateFavButtonEl,
-} from "./ui.js";
+} from "./ui.js?v=20261206g";
 
 let map = null;
 let clusterGroup = null;

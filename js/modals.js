@@ -1,8 +1,8 @@
 // Modals: Detail Modal, Status & Dates Manager, Mobile Filters Bottom Sheet, Lightbox Gallery
 
-import { CONFIG, FEATURE_DEFS } from "./config.js";
-import { getRoomLabel, t } from "./i18n.js";
-import { favs, getClientNote, isAdminMode, setClientNote, setListingEdit, state, toggleFavorite } from "./state.js";
+import { CONFIG, FEATURE_DEFS } from "./config.js?v=20261206g";
+import { getRoomLabel, t } from "./i18n.js?v=20261206g";
+import { favs, getClientNote, isAdminMode, setClientNote, setListingEdit, state, toggleFavorite } from "./state.js?v=20261206g";
 import {
   addDaysIso,
   addMonthsIso,
@@ -13,9 +13,9 @@ import {
   getListingDisplayId,
   refreshListingFromEdits,
   updateListingMedia,
-} from "./data.js";
-import { isCloudEnabled, refreshListingMedia } from "./cloud.js";
-import { hapticImpact, hapticNotification, openTelegramUrl, setBackButton } from "./telegram.js";
+} from "./data.js?v=20261206g";
+import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206g";
+import { hapticImpact, hapticNotification, openTelegramUrl, setBackButton } from "./telegram.js?v=20261206g";
 import {
   buildCarouselHtml,
   buildContactBarHtml,
@@ -29,7 +29,7 @@ import {
   showToast,
   updateFavButtonEl,
   wireCarousel,
-} from "./ui.js";
+} from "./ui.js?v=20261206g";
 
 const filtersDialog = document.getElementById("filtersDialog");
 const statusDialog = document.getElementById("statusDialog");
