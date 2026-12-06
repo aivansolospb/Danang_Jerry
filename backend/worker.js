@@ -435,6 +435,51 @@ function buildBotListingCard(item, edit, lang, env, notice = "") {
   return { text, reply_markup: { inline_keyboard: rows } };
 }
 
+function buildHelpText(lang, allowed, isOwner) {
+  const userHelp = {
+    en:
+      "📖 User Guide\n\n" +
+      "• Open the map via /start to browse available apartments and houses in Da Nang.\n" +
+      "• Filter by availability, budget, room type, beach distance, lease term, or search by street/district/ID (e.g. #9433).\n" +
+      "• Save favorites ❤️, keep personal notes, and tap Message to contact the manager with the listing ID attached.\n\n" +
+      "⚙️ Admin capabilities: the app also supports a private admin mode for managing occupancy and release dates, hiding rented units until lease end, viewing landlord contacts, team notes, editing amenities/area, automatic listing collection, and quick status updates via the bot.",
+    vi:
+      "📖 Hướng dẫn sử dụng\n\n" +
+      "• Mở bản đồ qua /start để xem các căn hộ & nhà đang cho thuê tại Đà Nẵng.\n" +
+      "• Lọc theo trạng thái, giá thuê, loại phòng, khoảng cách tới biển, thời hạn hoặc tìm theo đường/quận/mã ID (vd: #9433).\n" +
+      "• Lưu ❤️ yêu thích, ghi chú cá nhân và bấm Nhắn tin để liên hệ quản lý kèm sẵn mã căn hộ.\n\n" +
+      "⚙️ Tính năng quản trị: ứng dụng có chế độ quản trị riêng để theo dõi ngày hết hạn thuê, tự ẩn căn đã thuê, xem liên hệ chủ nhà, ghi chú nội bộ, chỉnh sửa thông tin, tự động thu thập tin đăng và đổi trạng thái nhanh qua bot.",
+    ru:
+      "📖 Руководство по использованию\n\n" +
+      "• Откройте карту через /start для просмотра актуальных квартир и вилл в Дананге.\n" +
+      "• Используйте фильтры по актуальности, бюджету, типу жилья, расстоянию до моря и сроку, либо поиск по улице, району и ID (напр. #9433).\n" +
+      "• Сохраняйте варианты в ❤️ избранное, ведите личные заметки и нажимайте «Написать» — в сообщение менеджеру сразу подставится ID квартиры.\n\n" +
+      "⚙️ Возможности для администраторов: в приложении также предусмотрен закрытый режим администратора для учёта занятости и дат освобождения, автоматического скрытия сданных объектов, доступа к контактам собственников, внутренних заметок, редактирования параметров, автосбора объявлений и быстрого управления статусами через бота.",
+  };
+  let out = userHelp[lang] || userHelp.en;
+  if (allowed) {
+    const adminHelp = {
+      en:
+        "\n\n🛠 Admin Guide\n" +
+        "• Forward any client message/post or send a listing ID (e.g. 9433) to change its status or set a release date in one tap.\n" +
+        "• Commands: /logs (sync status & recent events), /cancel (cancel date input)" +
+        (isOwner ? ", /admins, /del_admin <ID/@username>." : "."),
+      vi:
+        "\n\n🛠 Hướng dẫn quản trị\n" +
+        "• Chuyển tiếp tin nhắn hoặc gửi ID (vd: 9433) cho bot để đổi trạng thái hoặc chọn ngày hết hạn.\n" +
+        "• Lệnh: /logs (trạng thái đồng bộ & nhật ký), /cancel (hủy nhập ngày)" +
+        (isOwner ? ", /admins, /del_admin <ID/@username>." : "."),
+      ru:
+        "\n\n🛠 Руководство администратора\n" +
+        "• Перешлите боту сообщение клиента/пост или отправьте ID объекта (напр. 9433), чтобы в один клик сменить статус или дату освобождения.\n" +
+        "• Команды: /logs (состояние синхронизации и события), /cancel (отмена ввода даты)" +
+        (isOwner ? ", /admins, /del_admin <ID или @username>." : "."),
+    };
+    out += adminHelp[lang] || adminHelp.en;
+  }
+  return out;
+}
+
 async function tgApi(botToken, method, payload) {
   const res = await fetch(`https://api.telegram.org/bot${botToken}/${method}`, {
     method: "POST",
@@ -517,7 +562,7 @@ const BOT_I18N = {
     adminsHeader: "👑 Owner: ID {ownerId}\n👥 Admins ({count}):",
     adminsTip: "Tap a button below or send /del_admin <ID or @username>",
     adminNotFound: "⚠️ Admin not found: {query}",
-    ownerMenuHint: "\n\n⚙️ Admin management: /admins · Logs: /logs\n💡 Forward a post/message or send ID (e.g. 9433) to change status.",
+    ownerMenuHint: "\n\n⚙️ Admin management: /admins · Logs: /logs · Help: /help\n💡 Forward a post/message or send ID (e.g. 9433) to change status.",
     revokeBtn: "🗑 Remove",
     noAppUrlAdmin: "✅ Authorized as admin. Set APP_URL in wrangler.toml.",
     noAppUrlClient: "🏠 Catalog opening soon (set APP_URL in wrangler.toml).",
@@ -548,7 +593,7 @@ const BOT_I18N = {
     adminsHeader: "👑 Chủ sở hữu: ID {ownerId}\n👥 Admin ({count}):",
     adminsTip: "Bấm nút bên dưới hoặc gửi /del_admin <ID hoặc @username>",
     adminNotFound: "⚠️ Không tìm thấy admin: {query}",
-    ownerMenuHint: "\n\n⚙️ Quản lý admin: /admins · Nhật ký: /logs\n💡 Chuyển tiếp tin nhắn hoặc gửi ID (vd: 9433) để đổi trạng thái.",
+    ownerMenuHint: "\n\n⚙️ Quản lý admin: /admins · Nhật ký: /logs · Trợ giúp: /help\n💡 Chuyển tiếp tin nhắn hoặc gửi ID (vd: 9433) để đổi trạng thái.",
     revokeBtn: "🗑 Thu hồi",
     noAppUrlAdmin: "✅ Đã xác thực admin. Hãy đặt APP_URL trong wrangler.toml.",
     noAppUrlClient: "🏠 Danh mục sắp mở (hãy đặt APP_URL trong wrangler.toml).",
@@ -579,7 +624,7 @@ const BOT_I18N = {
     adminsHeader: "👑 Владелец: ID {ownerId}\n👥 Админы ({count}):",
     adminsTip: "Нажмите кнопку ниже или отправьте /del_admin <ID или @username>",
     adminNotFound: "⚠️ Админ не найден: {query}",
-    ownerMenuHint: "\n\n⚙️ Админы: /admins · Логи: /logs\n💡 Перешлите пост/сообщение или отправьте ID (напр. 9433), чтобы сменить статус.",
+    ownerMenuHint: "\n\n⚙️ Админы: /admins · Логи: /logs · Справка: /help\n💡 Перешлите пост/сообщение или отправьте ID (напр. 9433), чтобы сменить статус.",
     revokeBtn: "🗑 Удалить",
     noAppUrlAdmin: "✅ Вы авторизованы как администратор. Укажите APP_URL в wrangler.toml.",
     noAppUrlClient: "🏠 Каталог скоро откроется (укажите APP_URL в wrangler.toml).",
@@ -911,6 +956,15 @@ async function handleTelegramWebhook(request, env) {
   const userLang = normalizeBotLang(user.language_code);
   const { allowed, isOwner } = await isAuthorizedAdmin(env, user.id);
 
+  if (text.startsWith("/help")) {
+    await tgApi(env.BOT_TOKEN, "sendMessage", {
+      chat_id: user.id,
+      text: buildHelpText(userLang, allowed, isOwner),
+      reply_markup: env.APP_URL ? miniAppButton(env, userLang) : undefined,
+    });
+    return new Response("ok");
+  }
+
   if (text.startsWith("/logs")) {
     if (!allowed) {
       await tgApi(env.BOT_TOKEN, "sendMessage", { chat_id: user.id, text: bt(userLang, "ownerOnly") });
@@ -953,7 +1007,7 @@ async function handleTelegramWebhook(request, env) {
   }
 
   // Handle pending custom date input or forwarded message / listing ID from authorized admin
-  if (allowed && !text.startsWith("/start") && !text.startsWith("/admins") && !text.startsWith("/del_admin") && !text.startsWith("/remove_admin") && !text.startsWith("/admin_request") && !text.startsWith("/request")) {
+  if (allowed && !text.startsWith("/start") && !text.startsWith("/help") && !text.startsWith("/admins") && !text.startsWith("/del_admin") && !text.startsWith("/remove_admin") && !text.startsWith("/admin_request") && !text.startsWith("/request")) {
     const promptKey = `${KV_BOT_PROMPT_PREFIX}${user.id}`;
     const pendingPrompt = await kvGetJson(env, promptKey, null);
     if (pendingPrompt?.uid && pendingPrompt.expires_at > Date.now()) {

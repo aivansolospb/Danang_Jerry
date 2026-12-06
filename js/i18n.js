@@ -215,6 +215,43 @@ export const TRANSLATIONS = {
     aboutModeAdmin: "Admin mode",
     aboutModeClient: "Client catalog",
     aboutLangHint: "Languages: English · Tiếng Việt · Русский",
+    guideBtn: "Guide",
+    guideTitle: "User Guide",
+    guideTabUser: "📖 User Guide",
+    guideTabAdmin: "🛠 Admin Guide",
+    guideUserMapTitle: "🗺 Interactive Map & Pins",
+    guideUserMapItems: [
+      "Switch layouts on desktop (Split / Map / Grid) or toggle List / Map on mobile.",
+      "Pin colors show property type: blue = 1BR, purple = 2–3BR / Duplex / Penthouse, green = House / Villa.",
+      "Several options in one building appear as a price stack — tap a price or '+N' to view all units there.",
+    ],
+    guideUserSearchTitle: "🔍 Search & Filters",
+    guideUserSearchItems: [
+      "Filter by availability (Available now or Freeing ≤14d), room type, monthly budget, distance to beach, and minimum lease term.",
+      "Use Search to find listings by street, district, amenities, or listing ID (e.g. #9433).",
+      "Check 'In map area' to show only apartments visible on the current map screen.",
+    ],
+    guideUserSaveTitle: "❤️ Favorites, Notes & Contact",
+    guideUserSaveItems: [
+      "Tap ❤️ Save to bookmark apartments and write personal notes inside any listing card (visible only to you).",
+      "Tap 💬 Message to open a chat with the manager with the listing ID and address already filled in.",
+    ],
+    guideUserAdminCapabilitiesTitle: "⚙️ Admin Capabilities in This App",
+    guideUserAdminCapabilitiesText:
+      "The app also includes a private admin mode for realtors and property managers: tracking real occupancy and release dates, automatically hiding rented units and bringing them back before the lease ends, viewing direct landlord contacts, keeping private team notes, editing area and amenities, automatically collecting and structuring new listings from channels or spreadsheets, and updating statuses directly via the Telegram bot.",
+    guideAdminManageTitle: "🛠 Managing Listings in the App",
+    guideAdminManageItems: [
+      "In admin mode, the Rented filter is unlocked so all listings remain accessible.",
+      "Tap any status badge or open a card to set Available, Available until, or Rented until (units freeing within 14 days automatically appear to visitors with a countdown badge).",
+      "Edit area (m²), add or remove amenity tags (+ Amenity), leave private team notes, and contact landlords directly (Copy, Call, Zalo, WhatsApp).",
+      "Enter any listing ID (#9433) or post link in Search to locate it immediately, even if hidden by other filters.",
+    ],
+    guideAdminBotTitle: "🤖 Quick Control via Telegram Bot",
+    guideAdminBotItems: [
+      "Forward a message with a listing ID/link or send the ID (e.g. 9433) to the bot in private chat to change its status or set a release date in one tap.",
+      "Bot commands: /start (open app), /logs (sync status & recent events), /help (this reference), /cancel (abort date entry).",
+      "Owner commands: /admins (view team list and remove access), /del_admin <ID or @username>.",
+    ],
   },
 
   vi: {
@@ -429,6 +466,43 @@ export const TRANSLATIONS = {
     aboutModeAdmin: "Chế độ quản trị",
     aboutModeClient: "Chế độ khách hàng",
     aboutLangHint: "Ngôn ngữ: English · Tiếng Việt · Русский",
+    guideBtn: "Hướng dẫn",
+    guideTitle: "Hướng dẫn sử dụng",
+    guideTabUser: "📖 Hướng dẫn sử dụng",
+    guideTabAdmin: "🛠 Hướng dẫn quản trị",
+    guideUserMapTitle: "🗺 Bản đồ tương tác & Ghim giá",
+    guideUserMapItems: [
+      "Chuyển chế độ xem trên máy tính (Chia đôi / Bản đồ / Lưới) hoặc nút Danh sách / Bản đồ trên điện thoại.",
+      "Màu ghim theo loại phòng: xanh dương = 1PN, tím = 2–3PN / Duplex / Penthouse, xanh lá = Nhà / Villa.",
+      "Nhiều căn cùng tòa nhà hiển thị dạng cột giá — bấm vào từng mức giá hoặc nút '+N' để xem tất cả.",
+    ],
+    guideUserSearchTitle: "🔍 Tìm kiếm & Bộ lọc",
+    guideUserSearchItems: [
+      "Lọc theo trạng thái (Đang trống hoặc Trống ≤14 ngày), loại phòng, ngân sách, khoảng cách tới biển và thời hạn thuê.",
+      "Dùng Tìm kiếm theo tên đường, khu vực, tiện ích hoặc mã ID căn hộ (ví dụ #9433).",
+      "Bật 'Trong vùng bản đồ' để chỉ xem các căn đang hiển thị trên màn hình bản đồ.",
+    ],
+    guideUserSaveTitle: "❤️ Yêu thích, Ghi chú & Liên hệ",
+    guideUserSaveItems: [
+      "Bấm ❤️ Lưu để lưu căn hộ và viết ghi chú cá nhân trong từng thẻ căn hộ (chỉ mình bạn thấy).",
+      "Bấm 💬 Nhắn tin để mở chat với quản lý cùng tin nhắn đã điền sẵn mã ID và địa chỉ.",
+    ],
+    guideUserAdminCapabilitiesTitle: "⚙️ Khả năng dành cho quản trị viên",
+    guideUserAdminCapabilitiesText:
+      "Ứng dụng còn có chế độ quản trị riêng cho môi giới và quản lý nhà: theo dõi tình trạng phòng trống và ngày hết hạn thuê, tự động ẩn căn đã thuê và hiển thị lại trước khi hết hạn, xem liên hệ chủ nhà, lưu ghi chú nội bộ, chỉnh sửa diện tích và tiện ích, tự động thu thập tin đăng từ kênh hoặc bảng tính, và cập nhật trạng thái nhanh qua bot Telegram.",
+    guideAdminManageTitle: "🛠 Quản lý căn hộ trong ứng dụng",
+    guideAdminManageItems: [
+      "Ở chế độ quản trị, bộ lọc Đã thuê được mở khóa để xem toàn bộ danh sách.",
+      "Bấm vào nhãn trạng thái để đặt Đang trống, Trống đến ngày hoặc Đã thuê đến ngày (căn sắp trống trong 14 ngày sẽ tự hiện lại cho khách).",
+      "Chỉnh sửa diện tích (m²), thêm tiện ích (+ Tiện ích), ghi chú nội bộ và liên hệ trực tiếp chủ nhà (Sao chép, Gọi, Zalo, WhatsApp).",
+      "Nhập mã ID (#9433) hoặc link bài viết vào ô Tìm kiếm để tìm ngay cả khi đang bật bộ lọc khác.",
+    ],
+    guideAdminBotTitle: "🤖 Thao tác nhanh qua Bot Telegram",
+    guideAdminBotItems: [
+      "Chuyển tiếp tin nhắn có mã ID/link hoặc gửi trực tiếp ID (vd: 9433) cho bot để đổi trạng thái hoặc chọn ngày hết hạn chỉ với một chạm.",
+      "Lệnh bot: /start (mở ứng dụng), /logs (xem trạng thái đồng bộ & nhật ký), /help (hướng dẫn), /cancel (hủy nhập ngày).",
+      "Lệnh chủ sở hữu: /admins (quản lý danh sách admin), /del_admin <ID hoặc @username>.",
+    ],
   },
 
   ru: {
@@ -643,6 +717,43 @@ export const TRANSLATIONS = {
     aboutModeAdmin: "Режим администратора",
     aboutModeClient: "Клиентский каталог",
     aboutLangHint: "Языки: English · Tiếng Việt · Русский",
+    guideBtn: "Руководство",
+    guideTitle: "Руководство по использованию",
+    guideTabUser: "📖 Руководство",
+    guideTabAdmin: "🛠 Администрирование",
+    guideUserMapTitle: "🗺 Интерактивная карта и метки",
+    guideUserMapItems: [
+      "Переключайте вид на ПК (Карта + Список / Карта / Сетка) или Список / Карта на телефоне.",
+      "Цвет метки показывает тип жилья: синий — 1 спальня, фиолетовый — 2–3 спальни / Дуплекс / Пентхаус, зелёный — Дом / Вилла.",
+      "Если в одном здании несколько вариантов, они группируются в столбик цен — нажмите на нужную цену или кнопку '+N'.",
+    ],
+    guideUserSearchTitle: "🔍 Поиск и фильтры",
+    guideUserSearchItems: [
+      "Фильтруйте объекты по актуальности (Свободно сейчас или Освободится ≤14 дн.), типу жилья, бюджету, расстоянию до пляжа и минимальному сроку аренды.",
+      "В поиске можно вводить улицу, район, удобства или ID объекта (например, #9433).",
+      "Галочка 'В области карты' оставляет в списке только объекты, видимые на текущем участке карты.",
+    ],
+    guideUserSaveTitle: "❤️ Избранное, заметки и связь",
+    guideUserSaveItems: [
+      "Нажмите ❤️ Сохранить, чтобы добавить вариант в избранное, и оставляйте личные заметки внутри карточки (их видите только вы).",
+      "Кнопка 💬 Написать открывает диалог с менеджером с уже готовым сообщением, где автоматически указан ID и адрес квартиры.",
+    ],
+    guideUserAdminCapabilitiesTitle: "⚙️ Возможности для администраторов",
+    guideUserAdminCapabilitiesText:
+      "В приложении также предусмотрен закрытый режим администратора: учёт актуальной занятости и дат освобождения объектов, автоматическое скрытие сданных квартир и возврат в каталог перед окончанием аренды, доступ к контактам собственников, внутренние заметки команды, редактирование площади и удобств, автоматический сбор новых объявлений из источников и быстрое управление статусами через бота.",
+    guideAdminManageTitle: "🛠 Работа с объектами в приложении",
+    guideAdminManageItems: [
+      "В режиме администратора открыт фильтр 'Сдано', а в карточках доступны контакты собственников (Копировать, Позвонить, Zalo, WhatsApp) и ссылка на исходный пост.",
+      "Нажмите на статус объекта, чтобы поставить Свободно, Свободно до даты или Сдано до даты — за 14 дней до конца аренды объект автоматически появится у пользователей с меткой скорого освобождения.",
+      "В окне деталей можно менять площадь (m²), добавлять/убирать удобства (+ Удобство) и оставлять приватные заметки команды.",
+      "Поиск по ID (#9433) или ссылке на пост находит нужный объект поверх всех активных фильтров, даже если он уже сдан.",
+    ],
+    guideAdminBotTitle: "🤖 Быстрое управление через бота",
+    guideAdminBotItems: [
+      "Перешлите боту в личку сообщение от клиента, пост из группы или просто напишите ID (например, 9433) — бот сразу пришлёт кнопки смены статуса, выбора срока и открытия этой квартиры на карте.",
+      "Команды бота: /start (открыть приложение), /logs (состояние синхронизации и последние события), /help (справка), /cancel (отмена ввода даты).",
+      "Команды владельца: /admins (список админов и отзыв доступа), /del_admin <ID или @username>.",
+    ],
   },
 };
 

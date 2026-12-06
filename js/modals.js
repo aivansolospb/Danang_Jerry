@@ -1,8 +1,8 @@
 // Modals: Detail Modal, Status & Dates Manager, Mobile Filters Bottom Sheet, Lightbox Gallery
 
-import { CONFIG, FEATURE_DEFS } from "./config.js?v=20261206h";
-import { getRoomLabel, t } from "./i18n.js?v=20261206h";
-import { favs, getClientNote, isAdminMode, setClientNote, setListingEdit, state, toggleFavorite } from "./state.js?v=20261206h";
+import { CONFIG, FEATURE_DEFS } from "./config.js?v=20261206i";
+import { getRoomLabel, t } from "./i18n.js?v=20261206i";
+import { favs, getClientNote, isAdminMode, setClientNote, setListingEdit, state, toggleFavorite } from "./state.js?v=20261206i";
 import {
   addDaysIso,
   addMonthsIso,
@@ -13,9 +13,9 @@ import {
   getListingDisplayId,
   refreshListingFromEdits,
   updateListingMedia,
-} from "./data.js?v=20261206h";
-import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206h";
-import { hapticImpact, hapticNotification, openTelegramUrl, setBackButton } from "./telegram.js?v=20261206h";
+} from "./data.js?v=20261206i";
+import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206i";
+import { hapticImpact, hapticNotification, openTelegramUrl, setBackButton } from "./telegram.js?v=20261206i";
 import {
   buildCarouselHtml,
   buildContactBarHtml,
@@ -30,7 +30,7 @@ import {
   showToast,
   updateFavButtonEl,
   wireCarousel,
-} from "./ui.js?v=20261206h";
+} from "./ui.js?v=20261206i";
 
 const filtersDialog = document.getElementById("filtersDialog");
 const statusDialog = document.getElementById("statusDialog");
@@ -39,17 +39,21 @@ const areaDialog = document.getElementById("areaDialog");
 const detailDialog = document.getElementById("detailDialog");
 const lightboxDialog = document.getElementById("lightboxDialog");
 const aboutDialog = document.getElementById("aboutDialog");
+const guideDialog = document.getElementById("guideDialog");
 
 let modalCallbacks = {};
 let currentDetailUid = null;
 let currentStatusUid = null;
 let currentFeatureUid = null;
 let currentAreaUid = null;
+let currentGuideTab = "user";
 let lbState = { item: null, idx: 0 };
 
 function syncTelegramBackButton() {
   if (lightboxDialog?.open) {
     setBackButton(true, () => lightboxDialog.close());
+  } else if (guideDialog?.open) {
+    setBackButton(true, () => guideDialog.close());
   } else if (aboutDialog?.open) {
     setBackButton(true, () => aboutDialog.close());
   } else if (areaDialog?.open) {
@@ -756,6 +760,72 @@ export function openAboutModal() {
   syncTelegramBackButton();
 }
 
+function renderGuideSectionsHtml(blocks) {
+  return `<div class="guide-sections">${blocks
+    .map((b) => {
+      if (Array.isArray(b.items)) {
+        return `<div class="guide-block"><h3>${escapeHtml(b.title)}</h3><ul>${b.items.map((li) => `<li>${escapeHtml(li)}</li>`).join("")}</ul></div>`;
+      }
+      return `<div class="guide-block"><h3>${escapeHtml(b.title)}</h3><p>${escapeHtml(b.text)}</p></div>`;
+    })
+    .join("")}</div>`;
+}
+
+export function renderGuideContent() {
+  const body = document.getElementById("guideDialogBody");
+  const titleEl = document.getElementById("guideDialogTitle");
+  if (!body) return;
+
+  const admin = isAdminMode();
+  if (!admin && currentGuideTab === "admin") {
+    currentGuideTab = "user";
+  }
+
+  if (titleEl) {
+    titleEl.textContent = admin && currentGuideTab === "admin" ? t("guideTabAdmin").replace(/^🛠\s*/, "") : t("guideTitle");
+  }
+
+  const tabsHtml = admin
+    ? `
+      <div class="guide-tabs" role="tablist">
+        <button type="button" class="guide-tab-btn" data-guide-tab="user" role="tab" aria-selected="${currentGuideTab === "user"}">${escapeHtml(t("guideTabUser"))}</button>
+        <button type="button" class="guide-tab-btn" data-guide-tab="admin" role="tab" aria-selected="${currentGuideTab === "admin"}">${escapeHtml(t("guideTabAdmin"))}</button>
+      </div>
+    `
+    : "";
+
+  const userBlocks = [
+    { title: t("guideUserMapTitle"), items: t("guideUserMapItems") },
+    { title: t("guideUserSearchTitle"), items: t("guideUserSearchItems") },
+    { title: t("guideUserSaveTitle"), items: t("guideUserSaveItems") },
+    { title: t("guideUserAdminCapabilitiesTitle"), text: t("guideUserAdminCapabilitiesText") },
+  ];
+
+  const adminBlocks = [
+    { title: t("guideAdminManageTitle"), items: t("guideAdminManageItems") },
+    { title: t("guideAdminBotTitle"), items: t("guideAdminBotItems") },
+  ];
+
+  const activeBlocks = admin && currentGuideTab === "admin" ? adminBlocks : userBlocks;
+  body.innerHTML = `${tabsHtml}${renderGuideSectionsHtml(activeBlocks)}`;
+
+  body.querySelectorAll("[data-guide-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentGuideTab = btn.dataset.guideTab === "admin" && isAdminMode() ? "admin" : "user";
+      hapticImpact("light");
+      renderGuideContent();
+    });
+  });
+}
+
+export function openGuideModal(tab = "user") {
+  if (!guideDialog) return;
+  currentGuideTab = tab === "admin" && isAdminMode() ? "admin" : "user";
+  renderGuideContent();
+  if (!guideDialog.open) guideDialog.showModal();
+  syncTelegramBackButton();
+}
+
 export function refreshOpenModals() {
   if (detailDialog?.open && currentDetailUid) {
     renderDetailContent(getListingByUid(currentDetailUid));
@@ -775,12 +845,15 @@ export function refreshOpenModals() {
   if (aboutDialog?.open) {
     renderAboutContent();
   }
+  if (guideDialog?.open) {
+    renderGuideContent();
+  }
 }
 
 export function initModals(callbacks = {}) {
   modalCallbacks = callbacks;
 
-  [filtersDialog, statusDialog, featureDialog, areaDialog, detailDialog, lightboxDialog, aboutDialog].forEach(setupDialogLightDismiss);
+  [filtersDialog, statusDialog, featureDialog, areaDialog, detailDialog, lightboxDialog, aboutDialog, guideDialog].forEach(setupDialogLightDismiss);
 
   document.getElementById("modalFavBtn")?.addEventListener("click", () => {
     if (!currentDetailUid) return;

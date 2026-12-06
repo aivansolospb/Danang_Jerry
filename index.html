@@ -27,11 +27,11 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="">
 
   <!-- Modular App Styles -->
-  <link rel="stylesheet" href="./css/variables.css?v=20261206h">
-  <link rel="stylesheet" href="./css/base.css?v=20261206h">
-  <link rel="stylesheet" href="./css/components.css?v=20261206h">
-  <link rel="stylesheet" href="./css/map.css?v=20261206h">
-  <link rel="stylesheet" href="./css/modals.css?v=20261206h">
+  <link rel="stylesheet" href="./css/variables.css?v=20261206i">
+  <link rel="stylesheet" href="./css/base.css?v=20261206i">
+  <link rel="stylesheet" href="./css/components.css?v=20261206i">
+  <link rel="stylesheet" href="./css/map.css?v=20261206i">
+  <link rel="stylesheet" href="./css/modals.css?v=20261206i">
 </head>
 <body data-view="split" data-sheet="map">
   <header class="topbar">
@@ -47,6 +47,11 @@
         <button type="button" class="seg-btn" data-view-btn="map" aria-pressed="false" data-i18n="viewMap">🌍 Map</button>
         <button type="button" class="seg-btn" data-view-btn="grid" aria-pressed="false" data-i18n="viewGrid">📋 Grid</button>
       </div>
+
+      <button type="button" class="icon-btn about-btn" id="guideBtn" data-i18n-title="guideBtn" data-i18n-aria="guideBtn" title="Guide" aria-label="Guide">
+        <span>📖</span>
+        <span class="btn-label" data-i18n="guideBtn">Guide</span>
+      </button>
 
       <button type="button" class="icon-btn about-btn" id="aboutBtn" data-i18n-title="aboutBtn" data-i18n-aria="aboutBtn" title="About" aria-label="About">
         <span>ℹ️</span>
@@ -346,6 +351,19 @@
     </div>
   </dialog>
 
+  <!-- Usage & Admin Guide Modal -->
+  <dialog class="status-modal about-modal guide-modal" id="guideDialog" closedby="any" aria-labelledby="guideDialogTitle">
+    <div class="modal-shell">
+      <div class="modal-head">
+        <h2 id="guideDialogTitle" data-i18n="guideTitle">User Guide</h2>
+        <form method="dialog" style="margin:0">
+          <button type="submit" class="icon-btn modal-close-btn" data-i18n-aria="close" aria-label="Close">✖</button>
+        </form>
+      </div>
+      <div class="status-modal-body" id="guideDialogBody"></div>
+    </div>
+  </dialog>
+
   <!-- Toast feedback -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -354,7 +372,7 @@
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
 
   <!-- App entry point (native ES modules) -->
-  <script type="module" src="./js/main.js?v=20261206h"></script>
+  <script type="module" src="./js/main.js?v=20261206i"></script>
   <script>
     if (location.protocol === "file:") {
       var pill = document.getElementById("statsPill");
