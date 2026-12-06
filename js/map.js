@@ -14,6 +14,7 @@ import {
   copyPhoneWithFeedback,
   escapeHtml,
   formatBeachDist,
+  safeHttpUrl,
   updateFavButtonEl,
 } from "./ui.js?v=20261206g";
 
@@ -173,8 +174,9 @@ function buildItemPopupHtml(item, group) {
 
   const displayNote = admin ? item.agent_note : getClientNote(item.uid);
   const isFav = favs.has(item.uid);
+  const safeTg = safeHttpUrl(item.tg_link || item.tg_url);
   const contactAction = admin
-    ? `<a class="icon-btn btn-tg" href="${escapeHtml(item.tg_link || item.tg_url)}" target="_blank" rel="noopener">✈️ ${escapeHtml(t("actTg"))}</a>`
+    ? (safeTg ? `<a class="icon-btn btn-tg" href="${escapeHtml(safeTg)}" target="_blank" rel="noopener noreferrer">✈️ ${escapeHtml(t("actTg"))}</a>` : "")
     : `<button type="button" class="icon-btn btn-tg" data-pop-jerry="${escapeHtml(item.uid)}">💬 ${escapeHtml(t("messageBtn"))}</button>`;
 
   return `
@@ -207,8 +209,9 @@ function buildItemPopupHtml(item, group) {
 function buildGroupListPopupHtml(group) {
   const rows = group
     .map((item) => {
-      const thumb = item.media?.[0]?.u
-        ? `<img class="popup-spot-thumb" src="${escapeHtml(item.media[0].u)}" alt="" referrerpolicy="no-referrer">`
+      const safeThumb = safeHttpUrl(item.media?.[0]?.u);
+      const thumb = safeThumb
+        ? `<img class="popup-spot-thumb" src="${escapeHtml(safeThumb)}" alt="" referrerpolicy="no-referrer">`
         : "";
       const dotCls = item.status === "rented"
         ? "dot-rented"

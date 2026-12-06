@@ -33,6 +33,17 @@ export function escapeHtml(str) {
   }[c]));
 }
 
+export function safeHttpUrl(raw, fallback = "") {
+  const s = String(raw || "").trim();
+  if (!s) return fallback;
+  try {
+    const u = new URL(s);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.href : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export function showToast(message) {
   const el = document.getElementById("toast");
   if (!el) return;
@@ -168,12 +179,14 @@ export function buildThumbGridHtml(item, maxShow = 8) {
   const rest = media.length - shown.length;
   return `<div class="thumb-strip">${shown
     .map((m, idx) => {
+      const imgUrl = safeHttpUrl(m.u);
+      if (!imgUrl) return "";
       const extra = idx === shown.length - 1 && rest > 0
         ? `<span class="thumb-more">+${rest}</span>`
         : "";
       const vTag = m.v && !extra ? `<span class="thumb-video-tag">▶</span>` : "";
       return `<button type="button" class="thumb-btn" data-lb-uid="${escapeHtml(item.uid)}" data-lb-idx="${idx}" aria-label="${escapeHtml(t("nextPhoto"))} ${idx + 1}">
-        <img src="${escapeHtml(m.u)}" alt="" loading="lazy" referrerpolicy="no-referrer">
+        <img src="${escapeHtml(imgUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">
         ${vTag}${extra}
       </button>`;
     })
@@ -194,11 +207,15 @@ function buildCarouselInnerHtml(media, uid, location, maxSlides) {
   const dotCount = Math.min(shown.length, 8);
 
   const slidesHtml = shown
-    .map((m, idx) => `
+    .map((m, idx) => {
+      const imgUrl = safeHttpUrl(m.u);
+      if (!imgUrl) return "";
+      return `
       <button type="button" class="carousel-slide" data-lb-uid="${escapeHtml(uid)}" data-lb-idx="${idx}" aria-label="${escapeHtml(location || "")} ${idx + 1}/${media.length}">
-        <img src="${escapeHtml(m.u)}" alt="" loading="lazy" referrerpolicy="no-referrer">
+        <img src="${escapeHtml(imgUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">
       </button>
-    `)
+    `;
+    })
     .join("");
 
   const dotsHtml = shown.length > 1
@@ -328,8 +345,9 @@ function createCardElement(item) {
     ? `<div class="agent-note-preview">📝 ${escapeHtml(displayNote)}</div>`
     : "";
 
+  const safeTgUrl = safeHttpUrl(item.tg_link || item.tg_url);
   const contactActionBtn = admin
-    ? `<a class="mini-btn" href="${escapeHtml(item.tg_link || item.tg_url)}" target="_blank" rel="noopener">✈️ ${escapeHtml(t("actTg"))}</a>`
+    ? (safeTgUrl ? `<a class="mini-btn" href="${escapeHtml(safeTgUrl)}" target="_blank" rel="noopener noreferrer">✈️ ${escapeHtml(t("actTg"))}</a>` : "")
     : `<button type="button" class="mini-btn btn-tg" data-act="message-jerry">💬 ${escapeHtml(t("messageBtn"))}</button>`;
 
   const displayId = getListingDisplayId(item);

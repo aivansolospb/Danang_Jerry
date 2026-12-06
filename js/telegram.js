@@ -164,12 +164,20 @@ export function hapticSelection() {
 
 export function openTelegramUrl(url) {
   if (!url) return;
+  let parsed;
+  try {
+    parsed = new URL(String(url));
+  } catch {
+    return;
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return;
+
   const tg = getWebApp();
-  if (tg?.openTelegramLink && url.startsWith("https://t.me/")) {
+  if (tg?.openTelegramLink && parsed.href.startsWith("https://t.me/")) {
     try {
-      tg.openTelegramLink(url);
+      tg.openTelegramLink(parsed.href);
       return;
     } catch {}
   }
-  window.open(url, "_blank", "noopener");
+  window.open(parsed.href, "_blank", "noopener,noreferrer");
 }

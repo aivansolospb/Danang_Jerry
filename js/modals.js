@@ -26,6 +26,7 @@ import {
   escapeHtml,
   formatBeachDist,
   getFeatureDisplay,
+  safeHttpUrl,
   showToast,
   updateFavButtonEl,
   wireCarousel,
@@ -254,12 +255,20 @@ function renderDetailContent(item) {
   const tgLink = document.getElementById("modalTgLink");
   if (tgLink) {
     if (admin) {
-      tgLink.href = item.tg_link || item.tg_url;
+      const safeTg = safeHttpUrl(item.tg_link || item.tg_url);
+      if (safeTg) {
+        tgLink.href = safeTg;
+        tgLink.style.display = "inline-flex";
+      } else {
+        tgLink.removeAttribute("href");
+        tgLink.style.display = "none";
+      }
       tgLink.textContent = "✈️ Telegram";
       tgLink.onclick = null;
     } else {
       const jUrl = buildJerryContactUrl(item);
       tgLink.href = jUrl;
+      tgLink.style.display = "inline-flex";
       tgLink.textContent = `💬 ${t("messageBtn")}`;
       tgLink.onclick = (e) => {
         e.preventDefault();
@@ -270,10 +279,12 @@ function renderDetailContent(item) {
 
   const mapLink = document.getElementById("modalMapLink");
   if (mapLink) {
-    if (item.maps) {
-      mapLink.href = item.maps;
+    const safeMaps = safeHttpUrl(item.maps);
+    if (safeMaps) {
+      mapLink.href = safeMaps;
       mapLink.style.display = "inline-flex";
     } else {
+      mapLink.removeAttribute("href");
       mapLink.style.display = "none";
     }
   }
@@ -439,12 +450,20 @@ function renderLightbox() {
   const lbTg = document.getElementById("lbTgLink");
   if (lbTg) {
     if (isAdminMode()) {
-      lbTg.href = item.tg_link || item.tg_url;
+      const safeTg = safeHttpUrl(item.tg_link || item.tg_url);
+      if (safeTg) {
+        lbTg.href = safeTg;
+        lbTg.style.display = "inline-flex";
+      } else {
+        lbTg.removeAttribute("href");
+        lbTg.style.display = "none";
+      }
       lbTg.textContent = "✈️ Telegram";
       lbTg.onclick = null;
     } else {
       const jUrl = buildJerryContactUrl(item);
       lbTg.href = jUrl;
+      lbTg.style.display = "inline-flex";
       lbTg.textContent = `💬 ${t("messageBtn")}`;
       lbTg.onclick = (e) => {
         e.preventDefault();
@@ -457,11 +476,13 @@ function renderLightbox() {
   const vidEl = document.getElementById("lbVideo");
   const videoBadge = document.getElementById("lbVideoBadge");
 
-  if (m.v && m.mp4 && vidEl) {
+  const safeMp4 = safeHttpUrl(m.mp4);
+  const safePhoto = safeHttpUrl(m.u);
+  if (m.v && safeMp4 && vidEl) {
     if (imgEl) imgEl.hidden = true;
     vidEl.hidden = false;
-    vidEl.poster = m.u || "";
-    vidEl.src = m.mp4;
+    vidEl.poster = safePhoto;
+    vidEl.src = safeMp4;
     if (videoBadge) videoBadge.hidden = true;
   } else {
     if (vidEl) {
@@ -484,7 +505,8 @@ function renderLightbox() {
           }
         }
       };
-      imgEl.src = m.u;
+      if (safePhoto) imgEl.src = safePhoto;
+      else imgEl.removeAttribute("src");
     }
     if (videoBadge) videoBadge.hidden = !m.v;
   }
@@ -492,11 +514,15 @@ function renderLightbox() {
   const dotsEl = document.getElementById("lbDots");
   dotsEl.innerHTML = item.media
     .map(
-      (it, i) => `
+      (it, i) => {
+        const dotImg = safeHttpUrl(it.u);
+        if (!dotImg) return "";
+        return `
         <button type="button" class="lb-dot-btn" data-dot-idx="${i}" aria-current="${i === idx}" aria-label="${escapeHtml(t("photoAria", { n: i + 1 }))}">
-          <img src="${escapeHtml(it.u)}" alt="" referrerpolicy="no-referrer">
+          <img src="${escapeHtml(dotImg)}" alt="" referrerpolicy="no-referrer">
         </button>
-      `
+      `;
+      }
     )
     .join("");
 }

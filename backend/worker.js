@@ -22,6 +22,13 @@ const KV_BOT_PROMPT_PREFIX = "crm:bot_prompt:";
 const KV_CLIENT_PREFIX = "crm:client:";
 
 const MAX_LOG_ENTRIES = 30;
+const MAX_CLIENT_ITEMS = 500;
+const ACCESS_REQUEST_COOLDOWN_MS = 24 * 3600 * 1000;
+const SAFE_UID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+
+function isSafeUid(uid) {
+  return SAFE_UID_RE.test(uid) && uid !== "__proto__" && uid !== "constructor" && uid !== "prototype";
+}
 
 const GROUP_SYNC_QUIET_MS = 3 * 60 * 1000;     // Wait 3 min after last album/edited post before syncing
 const GROUP_SYNC_MAX_WAIT_MS = 8 * 60 * 1000;  // Force sync after 8 min even in an active chat
@@ -597,10 +604,17 @@ function bt(lang, key, params = {}) {
 
 async function sendAccessRequestToOwner(env, user) {
   const ownerId = Number(env.OWNER_TG_ID);
-  if (!ownerId) return;
+  if (!ownerId) return { sent: false };
 
   const pending = await kvGetJson(env, KV_PENDING_KEY, {});
-  pending[String(user.id)] = {
+  const uidKey = String(user.id);
+  const existing = pending[uidKey];
+  const existingTs = existing ? Date.parse(existing.requested_at || "") : 0;
+  if (existing && Number.isFinite(existingTs) && (Date.now() - existingTs) < ACCESS_REQUEST_COOLDOWN_MS) {
+    return { sent: false, alreadyPending: true };
+  }
+
+  pending[uidKey] = {
     id: user.id,
     username: user.username || "",
     first_name: user.first_name || "",
@@ -608,7 +622,18 @@ async function sendAccessRequestToOwner(env, user) {
     language_code: user.language_code || "",
     requested_at: new Date().toISOString(),
   };
+
+  // Cap pending dictionary at 200 oldest-evicted entries
+  const keys = Object.keys(pending);
+  if (keys.length > 200) {
+    keys.sort((a, b) => Date.parse(pending[a]?.requested_at || 0) - Date.parse(pending[b]?.requested_at || 0));
+    for (const oldKey of keys.slice(0, keys.length - 200)) {
+      delete pending[oldKey];
+    }
+  }
+
   await kvPutJson(env, KV_PENDING_KEY, pending);
+  await appendLog(env, "admin_request", formatUserLabel(user));
 
   const reqLang = normalizeBotLang(user.language_code);
   await tgApi(env.BOT_TOKEN, "sendMessage", {
@@ -621,6 +646,7 @@ async function sendAccessRequestToOwner(env, user) {
       ]],
     },
   });
+  return { sent: true };
 }
 
 function buildAdminsPanel(admins, ownerId, lang, noticeLine = "") {
@@ -1234,13 +1260,19 @@ export default {
         if (!user) return jsonResp({ error: "Telegram auth required" }, 401, env, origin);
         const body = await request.json();
         const uid = String(body?.uid || "").trim();
-        if (!uid) return jsonResp({ error: "Invalid uid" }, 400, env, origin);
+        if (!isSafeUid(uid)) return jsonResp({ error: "Invalid uid" }, 400, env, origin);
 
         const key = `${KV_CLIENT_PREFIX}${user.id}`;
         const clientState = await kvGetJson(env, key, { favs: [], notes: {} });
         const favSet = new Set(Array.isArray(clientState.favs) ? clientState.favs : []);
-        if (body?.active) favSet.add(uid);
-        else favSet.delete(uid);
+        if (body?.active) {
+          if (!favSet.has(uid) && favSet.size >= MAX_CLIENT_ITEMS) {
+            return jsonResp({ error: "Favorites limit reached" }, 400, env, origin);
+          }
+          favSet.add(uid);
+        } else {
+          favSet.delete(uid);
+        }
         clientState.favs = [...favSet];
         await kvPutJson(env, key, clientState);
         return jsonResp({ ok: true, favs: clientState.favs }, 200, env, origin);
@@ -1250,14 +1282,20 @@ export default {
         if (!user) return jsonResp({ error: "Telegram auth required" }, 401, env, origin);
         const body = await request.json();
         const uid = String(body?.uid || "").trim();
-        if (!uid || uid.length > 64) return jsonResp({ error: "Invalid uid" }, 400, env, origin);
+        if (!isSafeUid(uid)) return jsonResp({ error: "Invalid uid" }, 400, env, origin);
 
         const note = String(body?.note ?? "").trim().slice(0, 1000);
         const key = `${KV_CLIENT_PREFIX}${user.id}`;
         const clientState = await kvGetJson(env, key, { favs: [], notes: {} });
-        clientState.notes = clientState.notes || {};
-        if (note) clientState.notes[uid] = note;
-        else delete clientState.notes[uid];
+        clientState.notes = clientState.notes && typeof clientState.notes === "object" ? clientState.notes : {};
+        if (note) {
+          if (!Object.hasOwn(clientState.notes, uid) && Object.keys(clientState.notes).length >= MAX_CLIENT_ITEMS) {
+            return jsonResp({ error: "Notes limit reached" }, 400, env, origin);
+          }
+          clientState.notes[uid] = note;
+        } else {
+          delete clientState.notes[uid];
+        }
         await kvPutJson(env, key, clientState);
         return jsonResp({ ok: true }, 200, env, origin);
       }
@@ -1268,8 +1306,8 @@ export default {
 
       if (url.pathname === "/api/request-access" && request.method === "POST") {
         if (auth.allowed) return jsonResp({ ok: true, role: "admin", isOwner: auth.isOwner }, 200, env, origin);
-        await sendAccessRequestToOwner(env, user);
-        return jsonResp({ ok: true, requested: true }, 200, env, origin);
+        const res = await sendAccessRequestToOwner(env, user);
+        return jsonResp({ ok: true, requested: true, alreadyPending: Boolean(res?.alreadyPending) }, 200, env, origin);
       }
 
       if (!auth.allowed) {
@@ -1291,7 +1329,7 @@ export default {
       if (url.pathname === "/api/edit" && request.method === "POST") {
         const body = await request.json();
         const uid = String(body?.uid || "").trim();
-        if (!uid || uid.length > 64) {
+        if (!isSafeUid(uid)) {
           return jsonResp({ error: "Invalid uid" }, 400, env, origin);
         }
         const patch = sanitizeEditPatch(body?.patch || {});
