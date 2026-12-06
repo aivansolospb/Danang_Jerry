@@ -1,23 +1,24 @@
 // Leaflet map initialization, clustering, vertical price stacks at zoom 16+, and interactive CRM popups
 
-import { CONFIG } from "./config.js?v=20261206j";
-import { getRoomLabel, t } from "./i18n.js?v=20261206j";
-import { favs, getClientNote, isAdminMode, state } from "./state.js?v=20261206j";
-import { formatPriceVnd, updateListingMedia } from "./data.js?v=20261206j";
-import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206j";
-import { openTelegramUrl, hapticImpact } from "./telegram.js?v=20261206j";
+import { CONFIG } from "./config.js?v=20261206k";
+import { getRoomLabel, t } from "./i18n.js?v=20261206k";
+import { favs, getClientNote, isAdminMode, state } from "./state.js?v=20261206k";
+import { formatPriceVnd, updateListingMedia } from "./data.js?v=20261206k";
+import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206k";
+import { hapticImpact } from "./telegram.js?v=20261206k";
+import { trackListingView } from "./analytics.js?v=20261206k";
 import {
   buildContactBarHtml,
   buildFeaturesHtml,
-  buildJerryContactUrl,
   buildStatusBadgeHtml,
   buildThumbGridHtml,
   copyPhoneWithFeedback,
   escapeHtml,
   formatBeachDist,
+  openJerryChat,
   safeHttpUrl,
   updateFavButtonEl,
-} from "./ui.js?v=20261206j";
+} from "./ui.js?v=20261206k";
 
 let map = null;
 let clusterGroup = null;
@@ -357,7 +358,11 @@ export function rebuildMapMarkers(items) {
 
     const wirePopupEvents = (popEl) => {
       if (!popEl) return;
-      const sel = markerActiveItem.get(m)?.item || anchor;
+      const activeEntry = markerActiveItem.get(m);
+      const sel = activeEntry?.item || anchor;
+      if ((!activeEntry || activeEntry.mode === "item") && sel?.uid) {
+        trackListingView(sel.uid);
+      }
 
       popEl.querySelector("[data-pop-close]")?.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -399,7 +404,7 @@ export function rebuildMapMarkers(items) {
 
       popEl.querySelector("[data-pop-jerry]")?.addEventListener("click", (e) => {
         e.stopPropagation();
-        openTelegramUrl(buildJerryContactUrl(sel));
+        openJerryChat(sel);
       });
 
       popEl.querySelector("[data-pop-group-list]")?.addEventListener("click", (e) => {

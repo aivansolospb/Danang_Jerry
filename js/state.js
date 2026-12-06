@@ -1,7 +1,7 @@
 // Unified application state & localStorage persistence (Admin & Client roles)
 
-import { CONFIG } from "./config.js?v=20261206j";
-import { pushCloudClientNote, pushCloudEdit, pushCloudFav } from "./cloud.js?v=20261206j";
+import { CONFIG } from "./config.js?v=20261206k";
+import { pushCloudClientNote, pushCloudEdit, pushCloudFav } from "./cloud.js?v=20261206k";
 
 function loadPersisted() {
   try {

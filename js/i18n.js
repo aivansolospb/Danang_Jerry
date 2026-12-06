@@ -275,7 +275,7 @@ export const TRANSLATIONS = {
     ],
     guideAdminCmdsTitle: "⌨️ Bot Commands",
     guideAdminCmdsItems: [
-      "/start — open the catalog, /logs — sync status and recent events, /help — open this guide, /cancel — cancel date entry.",
+      "/start — open the catalog, /stats — client analytics report, /logs — sync status and recent events, /help — open this guide, /cancel — cancel date entry.",
       "Owner only: /admins — view team list and remove access, /del_admin <ID or @username>.",
     ],
   },
@@ -552,7 +552,7 @@ export const TRANSLATIONS = {
     ],
     guideAdminCmdsTitle: "⌨️ Lệnh bot",
     guideAdminCmdsItems: [
-      "/start — mở danh mục, /logs — xem trạng thái đồng bộ & nhật ký, /help — mở hướng dẫn, /cancel — hủy nhập ngày.",
+      "/start — mở danh mục, /stats — xem thống kê truy cập, /logs — xem trạng thái đồng bộ & nhật ký, /help — mở hướng dẫn, /cancel — hủy nhập ngày.",
       "Chỉ dành cho chủ sở hữu: /admins — quản lý đội ngũ, /del_admin <ID hoặc @username>.",
     ],
   },
@@ -829,7 +829,7 @@ export const TRANSLATIONS = {
     ],
     guideAdminCmdsTitle: "⌨️ Команды бота",
     guideAdminCmdsItems: [
-      "/start — открыть каталог, /logs — состояние обновления базы и последние события, /help — это руководство, /cancel — отмена ввода даты.",
+      "/start — открыть каталог, /stats — статистика посещаемости, /logs — состояние обновления базы и последние события, /help — это руководство, /cancel — отмена ввода даты.",
       "Команды владельца: /admins — список команды и отзыв доступа, /del_admin <ID или @username>.",
     ],
   },

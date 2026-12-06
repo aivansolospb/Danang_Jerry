@@ -1,7 +1,7 @@
 // Entry point: wires Telegram SDK, i18n, state, data loading, map, UI, and modals
 
-import { CONFIG } from "./config.js?v=20261206j";
-import { getLang, normalizeLangCode, setLang, t } from "./i18n.js?v=20261206j";
+import { CONFIG } from "./config.js?v=20261206k";
+import { getLang, normalizeLangCode, setLang, t } from "./i18n.js?v=20261206k";
 import {
   getStartParam,
   getTelegramColorScheme,
@@ -9,12 +9,12 @@ import {
   hapticImpact,
   initTelegram,
   waitForTelegramReady,
-} from "./telegram.js?v=20261206j";
+} from "./telegram.js?v=20261206k";
 import {
   fetchCloudBootstrap,
   hasTelegramAuth,
   isCloudEnabled,
-} from "./cloud.js?v=20261206j";
+} from "./cloud.js?v=20261206k";
 import {
   applyCloudState,
   isAdminMode,
@@ -24,7 +24,7 @@ import {
   setSyncStatusListener,
   state,
   toggleFavorite,
-} from "./state.js?v=20261206j";
+} from "./state.js?v=20261206k";
 import {
   getAllListings,
   getFilteredListings,
@@ -32,7 +32,7 @@ import {
   getSourceCounts,
   loadListings,
   setRawListings,
-} from "./data.js?v=20261206j";
+} from "./data.js?v=20261206k";
 import {
   bindCardListInteractions,
   initMobileSheet,
@@ -40,7 +40,7 @@ import {
   renderCards,
   setSheetState,
   syncFilterUI,
-} from "./ui.js?v=20261206j";
+} from "./ui.js?v=20261206k";
 import {
   fitMapToListings,
   getMapBounds,
@@ -48,7 +48,7 @@ import {
   invalidateMapSize,
   rebuildMapMarkers,
   zoomToListing,
-} from "./map.js?v=20261206j";
+} from "./map.js?v=20261206k";
 import {
   initModals,
   openAboutModal,
@@ -59,7 +59,8 @@ import {
   openLightbox,
   openStatusModal,
   refreshOpenModals,
-} from "./modals.js?v=20261206j";
+} from "./modals.js?v=20261206k";
+import { initAnalytics } from "./analytics.js?v=20261206k";
 
 function getSystemScheme() {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -436,6 +437,7 @@ async function bootstrap() {
       updateSyncPill("local");
     }
     applyRoleUI();
+    initAnalytics();
     populateSourceChips(getSourceCounts());
     render();
 

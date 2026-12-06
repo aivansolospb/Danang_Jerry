@@ -1,8 +1,8 @@
 // Modals: Detail Modal, Status & Dates Manager, Mobile Filters Bottom Sheet, Lightbox Gallery
 
-import { CONFIG, FEATURE_DEFS } from "./config.js?v=20261206j";
-import { getRoomLabel, t } from "./i18n.js?v=20261206j";
-import { favs, getClientNote, isAdminMode, setClientNote, setListingEdit, state, toggleFavorite } from "./state.js?v=20261206j";
+import { CONFIG, FEATURE_DEFS } from "./config.js?v=20261206k";
+import { getRoomLabel, t } from "./i18n.js?v=20261206k";
+import { favs, getClientNote, isAdminMode, setClientNote, setListingEdit, state, toggleFavorite } from "./state.js?v=20261206k";
 import {
   addDaysIso,
   addMonthsIso,
@@ -13,9 +13,10 @@ import {
   getListingDisplayId,
   refreshListingFromEdits,
   updateListingMedia,
-} from "./data.js?v=20261206j";
-import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206j";
-import { hapticImpact, hapticNotification, openTelegramUrl, setBackButton } from "./telegram.js?v=20261206j";
+} from "./data.js?v=20261206k";
+import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206k";
+import { hapticImpact, hapticNotification, setBackButton } from "./telegram.js?v=20261206k";
+import { trackListingView } from "./analytics.js?v=20261206k";
 import {
   buildCarouselHtml,
   buildContactBarHtml,
@@ -26,11 +27,12 @@ import {
   escapeHtml,
   formatBeachDist,
   getFeatureDisplay,
+  openJerryChat,
   safeHttpUrl,
   showToast,
   updateFavButtonEl,
   wireCarousel,
-} from "./ui.js?v=20261206j";
+} from "./ui.js?v=20261206k";
 
 const filtersDialog = document.getElementById("filtersDialog");
 const statusDialog = document.getElementById("statusDialog");
@@ -276,7 +278,7 @@ function renderDetailContent(item) {
       tgLink.textContent = `💬 ${t("messageBtn")}`;
       tgLink.onclick = (e) => {
         e.preventDefault();
-        openTelegramUrl(jUrl);
+        openJerryChat(item);
       };
     }
   }
@@ -434,6 +436,7 @@ export function openDetailModal(uid) {
   if (!item || !detailDialog) return;
   currentDetailUid = uid;
   state.selectedUid = uid;
+  trackListingView(uid);
   renderDetailContent(item);
   if (!detailDialog.open) detailDialog.showModal();
   syncTelegramBackButton();
@@ -471,7 +474,7 @@ function renderLightbox() {
       lbTg.textContent = `💬 ${t("messageBtn")}`;
       lbTg.onclick = (e) => {
         e.preventDefault();
-        openTelegramUrl(jUrl);
+        openJerryChat(item);
       };
     }
   }
@@ -535,6 +538,7 @@ export function openLightbox(uid, idx = 0) {
   const item = getListingByUid(uid);
   if (!item?.media?.length || !lightboxDialog) return;
   lbState = { item, idx: Math.max(0, Math.min(idx, item.media.length - 1)) };
+  trackListingView(uid);
   renderLightbox();
   if (!lightboxDialog.open) lightboxDialog.showModal();
   syncTelegramBackButton();

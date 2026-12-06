@@ -16,3 +16,8 @@ crons = ["*/2 * * * *"]
 binding = "DANANG_CRM_KV"
 # Replace with the ID printed by: npx wrangler kv namespace create DANANG_CRM_KV
 id = "a8c221f8e64a465c9167e8e55dd697ad"
+
+[[d1_databases]]
+binding = "DANANG_STATS_DB"
+database_name = "danang-crm-stats"
+database_id = "e9e03b04-c1b8-48af-a33a-b8e6f1283c25"

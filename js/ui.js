@@ -1,11 +1,12 @@
 // UI rendering: Realtor cards, swipeable photo carousel, status badges, contact bar, mobile bottom sheet, toast
 
-import { CONFIG, FEATURE_DEFS } from "./config.js?v=20261206j";
-import { getRoomLabel, t } from "./i18n.js?v=20261206j";
-import { favs, getClientNote, getEditedCount, isAdminMode, state } from "./state.js?v=20261206j";
-import { daysUntilDate, formatPriceVnd, getListingDisplayId, isFreeingSoon, updateListingMedia } from "./data.js?v=20261206j";
-import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206j";
-import { hapticImpact, hapticNotification, openTelegramUrl } from "./telegram.js?v=20261206j";
+import { CONFIG, FEATURE_DEFS } from "./config.js?v=20261206k";
+import { getRoomLabel, t } from "./i18n.js?v=20261206k";
+import { favs, getClientNote, getEditedCount, isAdminMode, state } from "./state.js?v=20261206k";
+import { daysUntilDate, formatPriceVnd, getListingDisplayId, isFreeingSoon, updateListingMedia } from "./data.js?v=20261206k";
+import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206k";
+import { hapticImpact, hapticNotification, openTelegramUrl } from "./telegram.js?v=20261206k";
+import { trackListingLead } from "./analytics.js?v=20261206k";
 
 export function buildJerryContactUrl(item) {
   const appLink = CONFIG.botUsername && item?.uid
@@ -21,6 +22,12 @@ export function buildJerryContactUrl(item) {
     .replace(/:\s*$/, "")
     .trim();
   return `https://t.me/${CONFIG.jerryTelegram}?text=${encodeURIComponent(msg)}`;
+}
+
+export function openJerryChat(item) {
+  if (!item) return;
+  trackListingLead(item.uid);
+  openTelegramUrl(buildJerryContactUrl(item));
 }
 
 let toastTimer = null;
@@ -631,7 +638,7 @@ export function bindCardListInteractions(getItemByUid, callbacks) {
     } else if (act === "message-jerry") {
       hapticImpact("light");
       const item = getItemByUid(uid);
-      if (item) openTelegramUrl(buildJerryContactUrl(item));
+      if (item) openJerryChat(item);
     } else {
       callbacks.onOpenDetail?.(uid);
     }

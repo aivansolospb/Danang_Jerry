@@ -3,6 +3,7 @@
  *
  * Bindings:
  *   - KV Namespace: DANANG_CRM_KV
+ *   - D1 Database : DANANG_STATS_DB
  * Secrets (set via `npx wrangler secret put ...`):
  *   - BOT_TOKEN       : Telegram Bot token from @BotFather
  *   - OWNER_TG_ID     : Numeric Telegram user ID of the super-admin/owner
@@ -334,6 +335,259 @@ async function handleMediaRefresh(uid, env, origin) {
   }
 }
 
+const MAX_TRACK_BODY_BYTES = 4096;
+const MAX_TRACK_ACTIVE_SEC = 14400; // Cap single-session duration at 4h
+const MAX_TRACK_EVENTS = 20;
+
+function formatDurationHuman(totalSec) {
+  const sec = Math.max(0, Math.round(Number(totalSec) || 0));
+  if (!sec) return "0с";
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  if (h > 0) return `${h}ч ${m}м`;
+  if (m > 0) return `${m}м ${String(s).padStart(2, "0")}с`;
+  return `${s}с`;
+}
+
+async function handleAnalyticsTrack(request, env, origin, user, auth) {
+  if (!env.DANANG_STATS_DB) {
+    return jsonResp({ ok: true, disabled: true }, 200, env, origin);
+  }
+  const allowedOrigin = env.ALLOWED_ORIGIN || "*";
+  if (!user && allowedOrigin !== "*" && origin && origin !== allowedOrigin) {
+    return jsonResp({ error: "Forbidden origin" }, 403, env, origin);
+  }
+
+  let rawBody;
+  try {
+    rawBody = await request.text();
+  } catch {
+    return jsonResp({ error: "Invalid body" }, 400, env, origin);
+  }
+  if (!rawBody || rawBody.length > MAX_TRACK_BODY_BYTES) {
+    return jsonResp({ error: "Payload too large" }, 413, env, origin);
+  }
+
+  let body;
+  try {
+    body = JSON.parse(rawBody);
+  } catch {
+    return jsonResp({ error: "Invalid JSON" }, 400, env, origin);
+  }
+
+  const sessionId = String(body?.session_id || "").trim();
+  if (!isSafeUid(sessionId)) {
+    return jsonResp({ error: "Invalid session_id" }, 400, env, origin);
+  }
+
+  const anonId = String(body?.anon_id || "").trim();
+  if (!user && !isSafeUid(anonId)) {
+    return jsonResp({ error: "Missing visitor id" }, 400, env, origin);
+  }
+
+  const visitorKey = user ? `tg:${user.id}` : `anon:${anonId}`;
+  const tgUserId = user ? Number(user.id) : null;
+  const username = user?.username ? String(user.username).slice(0, 64) : "";
+  const firstName = user?.first_name ? String(user.first_name).slice(0, 64) : "";
+  const role = user && auth?.allowed ? "admin" : "client";
+
+  const langRaw = String(body?.lang || "").trim().toLowerCase();
+  const lang = langRaw === "ru" || langRaw === "vi" || langRaw === "en" ? langRaw : "en";
+  const platform = String(body?.platform || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24);
+  const activeSec = Math.max(0, Math.min(MAX_TRACK_ACTIVE_SEC, Math.floor(Number(body?.active_sec) || 0)));
+
+  const rawEvents = Array.isArray(body?.events) ? body.events.slice(0, MAX_TRACK_EVENTS) : [];
+  const byUid = new Map();
+  let batchViews = 0;
+  let batchLeads = 0;
+  for (const ev of rawEvents) {
+    const uid = String(ev?.uid || "").trim();
+    const kind = ev?.t === "lead" ? "lead" : (ev?.t === "view" ? "view" : "");
+    if (!kind || !isSafeUid(uid)) continue;
+    const prev = byUid.get(uid) || { views: 0, leads: 0 };
+    if (kind === "lead") {
+      prev.leads += 1;
+      batchLeads += 1;
+    } else {
+      prev.views += 1;
+      batchViews += 1;
+    }
+    byUid.set(uid, prev);
+  }
+
+  const nowMs = Date.now();
+  const dayIct = addDaysIctIso(0);
+  const stmts = [
+    env.DANANG_STATS_DB.prepare(
+      `INSERT INTO sessions (
+        session_id, day_ict, visitor_key, tg_user_id, username, first_name,
+        role, lang, platform, active_sec, views_count, leads_count, started_at, last_seen_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(session_id) DO UPDATE SET
+        tg_user_id = COALESCE(sessions.tg_user_id, excluded.tg_user_id),
+        username = CASE WHEN excluded.username != '' THEN excluded.username ELSE sessions.username END,
+        first_name = CASE WHEN excluded.first_name != '' THEN excluded.first_name ELSE sessions.first_name END,
+        role = CASE WHEN sessions.role = 'admin' OR excluded.role = 'admin' THEN 'admin' ELSE 'client' END,
+        lang = excluded.lang,
+        platform = CASE WHEN excluded.platform != '' THEN excluded.platform ELSE sessions.platform END,
+        active_sec = MAX(sessions.active_sec, excluded.active_sec),
+        views_count = sessions.views_count + excluded.views_count,
+        leads_count = sessions.leads_count + excluded.leads_count,
+        last_seen_at = MAX(sessions.last_seen_at, excluded.last_seen_at)`
+    ).bind(
+      sessionId, dayIct, visitorKey, tgUserId, username, firstName,
+      role, lang, platform, activeSec, batchViews, batchLeads, nowMs, nowMs
+    ),
+  ];
+
+  if (role === "client") {
+    for (const [uid, counts] of byUid.entries()) {
+      stmts.push(
+        env.DANANG_STATS_DB.prepare(
+          `INSERT INTO listing_events (day_ict, uid, views, leads) VALUES (?, ?, ?, ?)
+           ON CONFLICT(day_ict, uid) DO UPDATE SET
+             views = listing_events.views + excluded.views,
+             leads = listing_events.leads + excluded.leads`
+        ).bind(dayIct, uid, counts.views, counts.leads)
+      );
+    }
+  }
+
+  try {
+    await env.DANANG_STATS_DB.batch(stmts);
+    return jsonResp({ ok: true }, 200, env, origin);
+  } catch (err) {
+    console.error("Analytics D1 write error:", err);
+    return jsonResp({ ok: false }, 200, env, origin);
+  }
+}
+
+async function queryWindowStats(db, fromDayIct = null) {
+  const where = fromDayIct ? "role = 'client' AND day_ict >= ?" : "role = 'client'";
+  const args = fromDayIct ? [fromDayIct] : [];
+  const row = await db.prepare(
+    `SELECT
+       COUNT(*) AS visits,
+       COUNT(DISTINCT visitor_key) AS uniques,
+       COALESCE(AVG(CASE WHEN active_sec > 0 THEN active_sec END), 0) AS avg_sec,
+       SUM(CASE WHEN active_sec > 0 THEN 1 ELSE 0 END) AS engaged,
+       COALESCE(SUM(views_count), 0) AS views,
+       COALESCE(SUM(leads_count), 0) AS leads
+     FROM sessions WHERE ${where}`
+  ).bind(...args).first();
+
+  const engaged = Number(row?.engaged || 0);
+  let medianSec = 0;
+  if (engaged > 0) {
+    const offset = Math.floor((engaged - 1) / 2);
+    const medRow = await db.prepare(
+      `SELECT active_sec AS med FROM sessions WHERE ${where} AND active_sec > 0 ORDER BY active_sec LIMIT 1 OFFSET ?`
+    ).bind(...args, offset).first();
+    medianSec = Number(medRow?.med || 0);
+  }
+
+  return {
+    visits: Number(row?.visits || 0),
+    uniques: Number(row?.uniques || 0),
+    avg_sec: Math.round(Number(row?.avg_sec || 0)),
+    median_sec: medianSec,
+    views: Number(row?.views || 0),
+    leads: Number(row?.leads || 0),
+  };
+}
+
+async function queryAnalyticsStats(env) {
+  if (!env.DANANG_STATS_DB) {
+    return { ok: false, error: "D1 DANANG_STATS_DB not bound" };
+  }
+  const today = addDaysIctIso(0);
+  const d7 = addDaysIctIso(-6);
+  const d30 = addDaysIctIso(-29);
+
+  const [todayStats, d7Stats, d30Stats, allStats, topRes, langRes, platRes, adminRow] = await Promise.all([
+    queryWindowStats(env.DANANG_STATS_DB, today),
+    queryWindowStats(env.DANANG_STATS_DB, d7),
+    queryWindowStats(env.DANANG_STATS_DB, d30),
+    queryWindowStats(env.DANANG_STATS_DB, null),
+    env.DANANG_STATS_DB.prepare(
+      `SELECT uid, SUM(views) AS views, SUM(leads) AS leads
+       FROM listing_events WHERE day_ict >= ?
+       GROUP BY uid ORDER BY leads DESC, views DESC LIMIT 5`
+    ).bind(d7).all(),
+    env.DANANG_STATS_DB.prepare(
+      `SELECT lang, COUNT(DISTINCT visitor_key) AS cnt
+       FROM sessions WHERE role = 'client' AND day_ict >= ?
+       GROUP BY lang ORDER BY cnt DESC LIMIT 5`
+    ).bind(d30).all(),
+    env.DANANG_STATS_DB.prepare(
+      `SELECT COALESCE(NULLIF(platform, ''), 'web') AS platform, COUNT(DISTINCT visitor_key) AS cnt
+       FROM sessions WHERE role = 'client' AND day_ict >= ?
+       GROUP BY 1 ORDER BY cnt DESC LIMIT 5`
+    ).bind(d30).all(),
+    env.DANANG_STATS_DB.prepare(
+      `SELECT COUNT(*) AS visits, COUNT(DISTINCT visitor_key) AS uniques
+       FROM sessions WHERE role = 'admin' AND day_ict >= ?`
+    ).bind(d7).first(),
+  ]);
+
+  return {
+    ok: true,
+    today_ict: today,
+    windows: { today: todayStats, d7: d7Stats, d30: d30Stats, all: allStats },
+    top_listings_7d: topRes?.results || [],
+    langs_30d: langRes?.results || [],
+    platforms_30d: platRes?.results || [],
+    admins_7d: {
+      visits: Number(adminRow?.visits || 0),
+      uniques: Number(adminRow?.uniques || 0),
+    },
+  };
+}
+
+async function buildStatsReportText(env) {
+  const stats = await queryAnalyticsStats(env);
+  if (!stats.ok) {
+    return "📊 Аналитика (D1) ещё не подключена: проверьте binding DANANG_STATS_DB и выполните schema.sql.";
+  }
+
+  const { today, d7, d30, all } = stats.windows;
+  const listings = await kvGetJson(env, KV_LISTINGS_KEY, []);
+  const byUid = new Map((Array.isArray(listings) ? listings : []).map((x) => [x.uid, x]));
+
+  const fmtLine = (label, w) =>
+    `${label}: ${w.uniques} уник. · ${w.visits} откр. · ⏱ ср. ${formatDurationHuman(w.avg_sec)} (мед. ${formatDurationHuman(w.median_sec)}) · 👁 ${w.views} · 💬 ${w.leads}`;
+
+  const topLines = stats.top_listings_7d.length
+    ? stats.top_listings_7d.map((r, i) => {
+        const it = byUid.get(r.uid);
+        const tag = it ? getListingShortId(it) : r.uid;
+        const meta = it ? ` (${[it.district, it.price_m ? `${it.price_m}M` : ""].filter(Boolean).join(" · ")})` : "";
+        return `${i + 1}. ${tag}${meta} — 👁 ${r.views} · 💬 ${r.leads}`;
+      }).join("\n")
+    : "• Пока нет данных за 7 дней";
+
+  const langStr = stats.langs_30d.length
+    ? stats.langs_30d.map((r) => `${String(r.lang || "en").toUpperCase()}: ${r.cnt}`).join(" · ")
+    : "—";
+  const platStr = stats.platforms_30d.length
+    ? stats.platforms_30d.map((r) => `${r.platform}: ${r.cnt}`).join(" · ")
+    : "—";
+
+  return (
+    `📊 Статистика Da Nang CRM (${stats.today_ict}, ICT UTC+7)\n` +
+    `Только клиенты (без команды админов):\n\n` +
+    `${fmtLine("📅 Сегодня", today)}\n` +
+    `${fmtLine("📆 7 дней", d7)}\n` +
+    `${fmtLine("🗓 30 дней", d30)}\n` +
+    `📈 Всего: ${all.uniques} уник. · ${all.visits} откр. · 💬 ${all.leads}\n\n` +
+    `🏆 Топ-5 квартир (7 дн.):\n${topLines}\n\n` +
+    `🌐 Языки (30 дн.): ${langStr}\n` +
+    `📱 Платформы (30 дн.): ${platStr}\n` +
+    `🛠 Заходы команды (7 дн.): ${stats.admins_7d.uniques} уник. (${stats.admins_7d.visits} откр.)`
+  );
+}
+
 function getListingShortId(item) {
   const uid = String(item?.uid || "");
   if (uid.startsWith("j_") && item?.id) return `#${item.id}`;
@@ -469,17 +723,17 @@ function buildHelpText(lang, allowed, isOwner) {
       en:
         "\n\n🛠 Admin Guide\n" +
         "• Forward a client message/post or send a number (e.g. 9433) here — the bot sends buttons (+2w, +1m, +3m, +6m, Custom date like 15.01.2027, Open in App).\n" +
-        "• Commands: /logs (sync status & events), /cancel (abort date input)" +
+        "• Commands: /stats (usage analytics), /logs (sync status & events), /cancel (abort date input)" +
         (isOwner ? ", /admins, /del_admin @username." : "."),
       vi:
         "\n\n🛠 Hướng dẫn quản trị\n" +
         "• Chuyển tiếp tin nhắn/bài đăng hoặc gửi số ID (vd: 9433) vào đây để đổi trạng thái ngay bằng nút (+2w, +1m, +3m, +6m, Ngày khác 15.01.2027).\n" +
-        "• Lệnh: /logs (trạng thái đồng bộ & nhật ký), /cancel (hủy nhập ngày)" +
+        "• Lệnh: /stats (thống kê truy cập), /logs (trạng thái đồng bộ & nhật ký), /cancel (hủy nhập ngày)" +
         (isOwner ? ", /admins, /del_admin @username." : "."),
       ru:
         "\n\n🛠 Руководство администратора\n" +
         "• Перешлите сюда сообщение клиента/пост из группы или просто напишите номер (напр. 9433) — бот пришлёт кнопки (+2 нед, +1/+3/+6 мес, Своя дата 15.01.2027, Открыть в карте).\n" +
-        "• Команды: /logs (состояние автосинка и события), /cancel (отмена ввода даты)" +
+        "• Команды: /stats (статистика посещаемости), /logs (состояние автосинка и события), /cancel (отмена ввода даты)" +
         (isOwner ? ", /admins, /del_admin @ник." : "."),
     };
     out += adminHelp[lang] || adminHelp.en;
@@ -970,6 +1224,16 @@ async function handleTelegramWebhook(request, env) {
     return new Response("ok");
   }
 
+  if (text.startsWith("/stats")) {
+    if (!allowed) {
+      await tgApi(env.BOT_TOKEN, "sendMessage", { chat_id: user.id, text: bt(userLang, "ownerOnly") });
+      return new Response("ok");
+    }
+    const statsText = await buildStatsReportText(env);
+    await tgApi(env.BOT_TOKEN, "sendMessage", { chat_id: user.id, text: statsText });
+    return new Response("ok");
+  }
+
   if (text.startsWith("/logs")) {
     if (!allowed) {
       await tgApi(env.BOT_TOKEN, "sendMessage", { chat_id: user.id, text: bt(userLang, "ownerOnly") });
@@ -1012,7 +1276,7 @@ async function handleTelegramWebhook(request, env) {
   }
 
   // Handle pending custom date input or forwarded message / listing ID from authorized admin
-  if (allowed && !text.startsWith("/start") && !text.startsWith("/help") && !text.startsWith("/admins") && !text.startsWith("/del_admin") && !text.startsWith("/remove_admin") && !text.startsWith("/admin_request") && !text.startsWith("/request")) {
+  if (allowed && !text.startsWith("/start") && !text.startsWith("/help") && !text.startsWith("/stats") && !text.startsWith("/logs") && !text.startsWith("/admins") && !text.startsWith("/del_admin") && !text.startsWith("/remove_admin") && !text.startsWith("/admin_request") && !text.startsWith("/request")) {
     const promptKey = `${KV_BOT_PROMPT_PREFIX}${user.id}`;
     const pendingPrompt = await kvGetJson(env, promptKey, null);
     if (pendingPrompt?.uid && pendingPrompt.expires_at > Date.now()) {
@@ -1311,6 +1575,11 @@ export default {
       const user = initData ? await verifyTelegramInitData(initData, env.BOT_TOKEN) : null;
       const auth = user ? await isAuthorizedAdmin(env, user.id) : { allowed: false, isOwner: false };
 
+      // Lightweight session & engagement analytics stored in D1 (separate from KV quota)
+      if (url.pathname === "/api/track" && request.method === "POST") {
+        return handleAnalyticsTrack(request, env, origin, user, auth);
+      }
+
       // Public / Client bootstrap (allowed for any visitor; returns sanitized listings when not admin)
       if (url.pathname === "/api/bootstrap" && request.method === "GET") {
         const [listings, crmState] = await Promise.all([
@@ -1413,6 +1682,11 @@ export default {
           favs: crmState.favs || [],
           updated_at: crmState.updated_at || null,
         }, 200, env, origin);
+      }
+
+      if (url.pathname === "/api/stats" && request.method === "GET") {
+        const stats = await queryAnalyticsStats(env);
+        return jsonResp(stats, stats.ok ? 200 : 503, env, origin);
       }
 
       if (url.pathname === "/api/edit" && request.method === "POST") {
