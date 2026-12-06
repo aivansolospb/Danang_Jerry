@@ -1,6 +1,7 @@
 ChatExport_*/
 danang_dashboard.html
 data/listings.json
+DEPLOY.md
 .DS_Store
 __pycache__/
 .wrangler/
