@@ -3,7 +3,8 @@
 import { CONFIG, FEATURE_DEFS } from "./config.js";
 import { getRoomLabel, t } from "./i18n.js";
 import { favs, getClientNote, getEditedCount, isAdminMode, state } from "./state.js";
-import { daysUntilDate, formatPriceVnd, getListingDisplayId, isFreeingSoon } from "./data.js";
+import { daysUntilDate, formatPriceVnd, getListingDisplayId, isFreeingSoon, updateListingMedia } from "./data.js";
+import { isCloudEnabled, refreshListingMedia } from "./cloud.js";
 import { hapticImpact, hapticNotification, openTelegramUrl } from "./telegram.js";
 
 export function buildJerryContactUrl(item) {
@@ -187,16 +188,14 @@ export function updateFavButtonEl(btn, isFav, withLabel = true) {
   btn.textContent = withLabel ? `❤️ ${t(isFav ? "inFav" : "addFav")}` : "❤️";
 }
 
-export function buildCarouselHtml(item, { maxSlides = 10, extraClass = "" } = {}) {
-  const media = item.media || [];
-  if (!media.length) return "";
+function buildCarouselInnerHtml(media, uid, location, maxSlides) {
   const shown = media.slice(0, Math.min(media.length, maxSlides));
   const hasVideo = media.some((m) => m.v);
   const dotCount = Math.min(shown.length, 8);
 
   const slidesHtml = shown
     .map((m, idx) => `
-      <button type="button" class="carousel-slide" data-lb-uid="${escapeHtml(item.uid)}" data-lb-idx="${idx}" aria-label="${escapeHtml(item.location || "")} ${idx + 1}/${media.length}">
+      <button type="button" class="carousel-slide" data-lb-uid="${escapeHtml(uid)}" data-lb-idx="${idx}" aria-label="${escapeHtml(location || "")} ${idx + 1}/${media.length}">
         <img src="${escapeHtml(m.u)}" alt="" loading="lazy" referrerpolicy="no-referrer">
       </button>
     `)
@@ -213,26 +212,38 @@ export function buildCarouselHtml(item, { maxSlides = 10, extraClass = "" } = {}
        <button type="button" class="carousel-nav carousel-next" data-carousel-dir="1" aria-label="${escapeHtml(t("nextPhoto"))}">›</button>`
     : "";
 
+  return `
+    <div class="carousel-track">${slidesHtml}</div>
+    ${hasVideo ? `<span class="carousel-video-badge">▶ ${escapeHtml(t("videoTag"))}</span>` : ""}
+    <span class="carousel-counter">1 / ${media.length}</span>
+    ${navHtml}
+    ${dotsHtml}
+  `;
+}
+
+export function buildCarouselHtml(item, { maxSlides = 10, extraClass = "" } = {}) {
+  const media = item.media || [];
+  if (!media.length) return "";
   const cls = extraClass ? `card-carousel ${extraClass}` : "card-carousel";
   return `
-    <div class="${cls}" data-total-media="${media.length}">
-      <div class="carousel-track">${slidesHtml}</div>
-      ${hasVideo ? `<span class="carousel-video-badge">▶ ${escapeHtml(t("videoTag"))}</span>` : ""}
-      <span class="carousel-counter">1 / ${media.length}</span>
-      ${navHtml}
-      ${dotsHtml}
+    <div class="${cls}" data-uid="${escapeHtml(item.uid)}" data-max-slides="${maxSlides}" data-loc="${escapeHtml(item.location || "")}" data-total-media="${media.length}">
+      ${buildCarouselInnerHtml(media, item.uid, item.location || "", maxSlides)}
     </div>
   `;
 }
 
 export function wireCarousel(container, { onSlideClick = null, onAllFailed = null } = {}) {
   if (!container) return;
-  const track = container.querySelector(".carousel-track");
-  if (!track) return;
+  const carouselEl = container.classList?.contains("card-carousel") ? container : container.querySelector(".card-carousel");
+  const track = carouselEl?.querySelector(".carousel-track");
+  if (!carouselEl || !track) return;
 
-  const counterEl = container.querySelector(".carousel-counter");
-  const dots = container.querySelectorAll(".carousel-dot");
-  const totalMedia = Number(container.querySelector(".card-carousel")?.dataset.totalMedia || 1);
+  const counterEl = carouselEl.querySelector(".carousel-counter");
+  const dots = carouselEl.querySelectorAll(".carousel-dot");
+  const totalMedia = Number(carouselEl.dataset.totalMedia || 1);
+  const uid = carouselEl.dataset.uid || "";
+  const maxSlides = Number(carouselEl.dataset.maxSlides || 10);
+  const loc = carouselEl.dataset.loc || "";
 
   track.addEventListener("scroll", () => {
     const width = track.clientWidth || 1;
@@ -241,7 +252,7 @@ export function wireCarousel(container, { onSlideClick = null, onAllFailed = nul
     dots.forEach((d, di) => d.classList.toggle("is-active", di === Math.min(idx, dots.length - 1)));
   }, { passive: true });
 
-  container.querySelectorAll("[data-carousel-dir]").forEach((btn) => {
+  carouselEl.querySelectorAll("[data-carousel-dir]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       const dir = Number(btn.dataset.carouselDir);
@@ -250,15 +261,30 @@ export function wireCarousel(container, { onSlideClick = null, onAllFailed = nul
   });
 
   if (onSlideClick) {
-    container.querySelectorAll("[data-lb-uid]").forEach((btn) => {
+    carouselEl.querySelectorAll("[data-lb-uid]").forEach((btn) => {
       btn.addEventListener("click", () => onSlideClick(btn.dataset.lbUid, Number(btn.dataset.lbIdx)));
     });
   }
 
   let failedCount = 0;
+  let recoveryRequested = false;
   const imgs = track.querySelectorAll("img");
   imgs.forEach((img) => {
-    img.addEventListener("error", () => {
+    img.addEventListener("error", async () => {
+      img.style.visibility = "hidden";
+      if (!recoveryRequested && carouselEl.dataset.mediaRecovered !== "1" && uid && isCloudEnabled()) {
+        recoveryRequested = true;
+        carouselEl.dataset.mediaRecovered = "1";
+        const freshMedia = await refreshListingMedia(uid);
+        if (freshMedia?.length) {
+          updateListingMedia(uid, freshMedia);
+          carouselEl.dataset.totalMedia = String(freshMedia.length);
+          carouselEl.innerHTML = buildCarouselInnerHtml(freshMedia, uid, loc, maxSlides);
+          wireCarousel(carouselEl, { onSlideClick, onAllFailed });
+          return;
+        }
+      }
+      if (!img.isConnected) return;
       img.closest(".carousel-slide")?.remove();
       failedCount += 1;
       if (failedCount >= imgs.length) {
@@ -332,38 +358,18 @@ function createCardElement(item) {
     </div>
   `;
 
-  // Wire swipeable carousel scroll indicator + graceful fallback if CDN image expires
-  const track = card.querySelector(".carousel-track");
-  if (track) {
-    const counterEl = card.querySelector(".carousel-counter");
-    const dots = card.querySelectorAll(".carousel-dot");
-    const totalMedia = Number(card.querySelector(".card-carousel")?.dataset.totalMedia || 1);
-    track.addEventListener("scroll", () => {
-      const width = track.clientWidth || 1;
-      const idx = Math.round(track.scrollLeft / width);
-      if (counterEl) counterEl.textContent = `${Math.min(idx + 1, totalMedia)} / ${totalMedia}`;
-      dots.forEach((d, di) => d.classList.toggle("is-active", di === Math.min(idx, dots.length - 1)));
-    }, { passive: true });
-
-    let failedCount = 0;
-    const imgs = track.querySelectorAll("img");
-    imgs.forEach((img) => {
-      img.addEventListener("error", () => {
-        img.closest(".carousel-slide")?.remove();
-        failedCount += 1;
-        if (failedCount >= imgs.length) {
-          const box = card.querySelector(".card-carousel");
-          if (box) {
-            box.innerHTML = `<button type="button" class="mini-btn" data-act="open" style="margin:auto;display:flex;">📺 ${escapeHtml(t("tgEmbedBtn"))}</button>`;
-            box.style.display = "grid";
-            box.style.placeItems = "center";
-            box.style.aspectRatio = "auto";
-            box.style.padding = "0.75rem";
-          }
-        }
-      }, { once: true });
-    });
-  }
+  wireCarousel(card, {
+    onAllFailed: () => {
+      const box = card.querySelector(".card-carousel");
+      if (box) {
+        box.innerHTML = `<button type="button" class="mini-btn" data-act="open" style="margin:auto;display:flex;">📄 ${escapeHtml(t("actDetails"))}</button>`;
+        box.style.display = "grid";
+        box.style.placeItems = "center";
+        box.style.aspectRatio = "auto";
+        box.style.padding = "0.75rem";
+      }
+    },
+  });
 
   return card;
 }

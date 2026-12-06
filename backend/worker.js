@@ -252,6 +252,81 @@ function parseFlexibleDate(raw) {
   return null;
 }
 
+function parseEmbedMedia(html) {
+  const media = [];
+  const seen = new Set();
+  const photoRe = /class="(tgme_widget_message_photo_wrap|tgme_widget_message_video_thumb)[^"]*"[^>]*style="[^"]*background-image:url\(['"]?(https:\/\/cdn\d*\.telesco\.pe\/file\/[^'")]+)['"]?\)/g;
+  for (const m of html.matchAll(photoRe)) {
+    const u = m[2];
+    if (!seen.has(u)) {
+      seen.add(u);
+      media.push({ u, v: m[1].includes("video") });
+    }
+  }
+  const vidRe = /<video[^>]*src="(https:\/\/cdn\d*\.telesco\.pe\/file\/[^"]+)"/g;
+  const vids = [...html.matchAll(vidRe)].map((m) => m[1]);
+  let vi = 0;
+  for (const entry of media) {
+    if (entry.v && vi < vids.length) {
+      entry.mp4 = vids[vi++];
+    }
+  }
+  return media;
+}
+
+async function handleMediaRefresh(uid, env, origin) {
+  const cleanUid = String(uid || "").trim();
+  if (!cleanUid || cleanUid.length > 64) {
+    return jsonResp({ error: "Invalid uid" }, 400, env, origin);
+  }
+
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const cacheKey = new Request(`https://media-cache.internal/v1/${encodeURIComponent(cleanUid)}`);
+  if (cache) {
+    try {
+      const hit = await cache.match(cacheKey);
+      if (hit) {
+        const cachedData = await hit.json();
+        return jsonResp(cachedData, 200, env, origin);
+      }
+    } catch {}
+  }
+
+  const listings = await kvGetJson(env, KV_LISTINGS_KEY, []);
+  const item = listings.find((x) => x.uid === cleanUid);
+  if (!item || !item.id) {
+    return jsonResp({ error: "Not found" }, 404, env, origin);
+  }
+
+  const mSlug = String(item.tg_url || item.tg_link || "").match(/https?:\/\/t\.me\/([^/]+)\/\d+/i);
+  const slug = mSlug ? mSlug[1] : (String(env.SOURCE_CHAT_USERNAME || "JerryapartmentinDANANG").replace(/^@/, ""));
+
+  try {
+    const tgResp = await fetch(`https://t.me/${slug}/${item.id}?embed=1`, {
+      headers: { "User-Agent": "Mozilla/5.0" },
+    });
+    if (!tgResp.ok) {
+      return jsonResp({ error: `Telegram HTTP ${tgResp.status}` }, 502, env, origin);
+    }
+    const html = await tgResp.text();
+    const media = parseEmbedMedia(html);
+    const payload = { ok: true, uid: cleanUid, media };
+    if (cache && media.length > 0) {
+      try {
+        await cache.put(
+          cacheKey,
+          new Response(JSON.stringify(payload), {
+            headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=21600" },
+          })
+        );
+      } catch {}
+    }
+    return jsonResp(payload, 200, env, origin);
+  } catch (err) {
+    return jsonResp({ error: err?.message || "Media fetch failed" }, 502, env, origin);
+  }
+}
+
 function getListingShortId(item) {
   const uid = String(item?.uid || "");
   if (uid.startsWith("j_") && item?.id) return `#${item.id}`;
@@ -1107,6 +1182,12 @@ export default {
         await appendLog(env, rep.errors ? "sync_warn" : "sync_ok", summary, rep.errors ? "warn" : "info");
       }
       return jsonResp({ ok: true }, 200, env, origin);
+    }
+
+    // Public media refresh endpoint for expired telesco.pe CDN URLs (edge-cached 6h)
+    if (url.pathname.startsWith("/api/media/") && request.method === "GET") {
+      const uid = decodeURIComponent(url.pathname.slice("/api/media/".length));
+      return handleMediaRefresh(uid, env, origin);
     }
 
     // All /api/* routes handle Telegram WebApp initData (public client read + admin-only writes)

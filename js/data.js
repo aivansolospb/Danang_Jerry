@@ -197,6 +197,15 @@ export function refreshListingFromEdits(uid) {
   return mergedListings[idx];
 }
 
+export function updateListingMedia(uid, media) {
+  if (!uid || !Array.isArray(media) || media.length === 0) return null;
+  const idx = rawListings.findIndex((x) => x.uid === uid);
+  if (idx === -1) return null;
+  rawListings[idx] = { ...rawListings[idx], media };
+  mergedListings[idx] = enrichItem(rawListings[idx]);
+  return mergedListings[idx];
+}
+
 export function refreshAllListingsFromEdits() {
   mergedListings = rawListings.map(enrichItem);
   return mergedListings;

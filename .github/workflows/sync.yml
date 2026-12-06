@@ -15,6 +15,11 @@ on:
       - ".github/workflows/sync.yml"
   workflow_dispatch:
     inputs:
+      force_full:
+        description: "Run full audit & refresh all photo URLs across the whole database"
+        required: false
+        type: boolean
+        default: false
       reparse_limit:
         description: "Upgrade N older regex-parsed listings with Groq LLM (e.g. 200)"
         required: false
@@ -53,7 +58,7 @@ jobs:
           GOOGLE_SHEETS_CSV_URL: ${{ vars.GOOGLE_SHEETS_CSV_URL }}
         run: |
           REPARSE="${{ inputs.reparse_limit || '0' }}"
-          if [ "${{ github.event.schedule }}" = "7 20 * * *" ]; then
+          if [ "${{ github.event.schedule }}" = "7 20 * * *" ] || [ "${{ inputs.force_full }}" = "true" ]; then
             python3 scripts/sync_public.py --full
           elif [ "$REPARSE" != "0" ] && [ -n "$REPARSE" ]; then
             python3 scripts/sync_public.py --fast --reparse-limit "$REPARSE"

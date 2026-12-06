@@ -12,7 +12,9 @@ import {
   getListingByUid,
   getListingDisplayId,
   refreshListingFromEdits,
+  updateListingMedia,
 } from "./data.js";
+import { isCloudEnabled, refreshListingMedia } from "./cloud.js";
 import { hapticImpact, hapticNotification, openTelegramUrl, setBackButton } from "./telegram.js";
 import {
   buildCarouselHtml,
@@ -281,39 +283,11 @@ function renderDetailContent(item) {
     updateFavButtonEl(favBtn, favs.has(item.uid), true);
   }
 
-  // Swipeable Photo Carousel + Live Telegram Embed Widget fallback/toggle
+  // Swipeable Photo Carousel (uses automatic Worker media refresh on expired URLs; no t.me iframe so Desktop Mini App never redirects/closes)
   const carouselHost = document.getElementById("modalCarouselHost");
   const carouselHtml = buildCarouselHtml(item, { maxSlides: 24, extraClass: "detail-carousel" });
   const existingEmbedWrap = document.getElementById("modalTgEmbedWrap");
   if (existingEmbedWrap) existingEmbedWrap.remove();
-
-  const embedWrap = document.createElement("div");
-  embedWrap.id = "modalTgEmbedWrap";
-  embedWrap.className = "tg-embed-wrap";
-  const embedToggleBtn = document.createElement("button");
-  embedToggleBtn.type = "button";
-  embedToggleBtn.className = "mini-btn";
-  embedToggleBtn.textContent = t("tgEmbedBtn");
-  const embedFrameHolder = document.createElement("div");
-  embedFrameHolder.hidden = true;
-  let embedLoaded = false;
-
-  const openTgEmbed = () => {
-    const show = embedFrameHolder.hidden;
-    embedFrameHolder.hidden = !show;
-    embedToggleBtn.textContent = show ? t("tgEmbedHide") : t("tgEmbedBtn");
-    if (show && !embedLoaded && item.id) {
-      embedLoaded = true;
-      const iframe = document.createElement("iframe");
-      iframe.src = `https://t.me/JerryapartmentinDANANG/${encodeURIComponent(item.id)}?embed=1&userpic=false`;
-      iframe.className = "tg-embed-iframe";
-      iframe.loading = "lazy";
-      iframe.setAttribute("referrerpolicy", "no-referrer");
-      embedFrameHolder.replaceChildren(iframe);
-    }
-  };
-  embedToggleBtn.addEventListener("click", openTgEmbed);
-  embedWrap.append(embedToggleBtn, embedFrameHolder);
 
   if (carouselHost) {
     if (carouselHtml) {
@@ -324,14 +298,12 @@ function renderDetailContent(item) {
         onAllFailed: () => {
           carouselHost.innerHTML = "";
           carouselHost.hidden = true;
-          if (embedFrameHolder.hidden) openTgEmbed();
         },
       });
     } else {
       carouselHost.innerHTML = "";
       carouselHost.hidden = true;
     }
-    carouselHost.insertAdjacentElement("afterend", embedWrap);
   }
 
   // Status & Note Panel (Admin: status + shared note; Client: read-only status + personal note)
@@ -499,6 +471,19 @@ function renderLightbox() {
     }
     if (imgEl) {
       imgEl.hidden = false;
+      imgEl.dataset.retried = "";
+      imgEl.onerror = async () => {
+        if (imgEl.dataset.retried === "1" || !isCloudEnabled()) return;
+        imgEl.dataset.retried = "1";
+        const fresh = await refreshListingMedia(item.uid);
+        if (fresh?.length) {
+          const updated = updateListingMedia(item.uid, fresh);
+          if (updated && lbState.item?.uid === item.uid) {
+            lbState.item = updated;
+            renderLightbox();
+          }
+        }
+      };
       imgEl.src = m.u;
     }
     if (videoBadge) videoBadge.hidden = !m.v;

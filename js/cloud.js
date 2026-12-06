@@ -5,9 +5,32 @@ import { getInitData } from "./telegram.js";
 
 let cloudRole = "local"; // "local" | "admin" | "client" | "offline"
 let cloudUser = null;
+const mediaRefreshInFlight = new Map();
 
 export function isCloudEnabled() {
   return Boolean(CONFIG.apiBaseUrl);
+}
+
+export async function refreshListingMedia(uid) {
+  if (!CONFIG.apiBaseUrl || !uid) return null;
+  if (mediaRefreshInFlight.has(uid)) {
+    return mediaRefreshInFlight.get(uid);
+  }
+  const promise = (async () => {
+    try {
+      const res = await apiRequest(`/api/media/${encodeURIComponent(uid)}`, { method: "GET" });
+      if (res.ok && Array.isArray(res.data?.media) && res.data.media.length > 0) {
+        return res.data.media;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      mediaRefreshInFlight.delete(uid);
+    }
+  })();
+  mediaRefreshInFlight.set(uid, promise);
+  return promise;
 }
 
 export function hasTelegramAuth() {
