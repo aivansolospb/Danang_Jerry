@@ -256,8 +256,11 @@ const BOT_I18N = {
     rejectedEdit: "❌ Request rejected:",
     revokedToast: "Removed",
     revokedEdit: "🗑 Access removed for ID",
-    adminsEmpty: "👑 Owner: ID {ownerId}\nNo additional admins yet.",
+    adminsEmpty: "👑 Owner: ID {ownerId}\nNo additional admins yet.\n\nTip: /del_admin <ID or @username>",
     adminsHeader: "👑 Owner: ID {ownerId}\n👥 Admins ({count}):",
+    adminsTip: "Tap a button below or send /del_admin <ID or @username>",
+    adminNotFound: "⚠️ Admin not found: {query}",
+    ownerMenuHint: "\n\n⚙️ Admin management: /admins",
     revokeBtn: "🗑 Remove",
     noAppUrlAdmin: "✅ Authorized as admin. Set APP_URL in wrangler.toml.",
     noAppUrlClient: "🏠 Catalog opening soon (set APP_URL in wrangler.toml).",
@@ -284,8 +287,11 @@ const BOT_I18N = {
     rejectedEdit: "❌ Đã từ chối yêu cầu:",
     revokedToast: "Đã xóa",
     revokedEdit: "🗑 Đã thu hồi quyền của ID",
-    adminsEmpty: "👑 Chủ sở hữu: ID {ownerId}\nChưa có admin phụ.",
+    adminsEmpty: "👑 Chủ sở hữu: ID {ownerId}\nChưa có admin phụ.\n\nLệnh xóa: /del_admin <ID hoặc @username>",
     adminsHeader: "👑 Chủ sở hữu: ID {ownerId}\n👥 Admin ({count}):",
+    adminsTip: "Bấm nút bên dưới hoặc gửi /del_admin <ID hoặc @username>",
+    adminNotFound: "⚠️ Không tìm thấy admin: {query}",
+    ownerMenuHint: "\n\n⚙️ Quản lý admin: /admins",
     revokeBtn: "🗑 Thu hồi",
     noAppUrlAdmin: "✅ Đã xác thực admin. Hãy đặt APP_URL trong wrangler.toml.",
     noAppUrlClient: "🏠 Danh mục sắp mở (hãy đặt APP_URL trong wrangler.toml).",
@@ -312,8 +318,11 @@ const BOT_I18N = {
     rejectedEdit: "❌ Запрос отклонён:",
     revokedToast: "Удалено",
     revokedEdit: "🗑 Доступ удалён для ID",
-    adminsEmpty: "👑 Владелец: ID {ownerId}\nДополнительных админов пока нет.",
+    adminsEmpty: "👑 Владелец: ID {ownerId}\nДополнительных админов пока нет.\n\nКоманда удаления: /del_admin <ID или @username>",
     adminsHeader: "👑 Владелец: ID {ownerId}\n👥 Админы ({count}):",
+    adminsTip: "Нажмите кнопку ниже или отправьте /del_admin <ID или @username>",
+    adminNotFound: "⚠️ Админ не найден: {query}",
+    ownerMenuHint: "\n\n⚙️ Управление админами: /admins",
     revokeBtn: "🗑 Удалить",
     noAppUrlAdmin: "✅ Вы авторизованы как администратор. Укажите APP_URL в wrangler.toml.",
     noAppUrlClient: "🏠 Каталог скоро откроется (укажите APP_URL в wrangler.toml).",
@@ -362,6 +371,25 @@ async function sendAccessRequestToOwner(env, user) {
       ]],
     },
   });
+}
+
+function buildAdminsPanel(admins, ownerId, lang, noticeLine = "") {
+  const prefix = noticeLine ? `${noticeLine}\n\n` : "";
+  if (!admins.length) {
+    return {
+      text: prefix + bt(lang, "adminsEmpty", { ownerId }),
+      reply_markup: undefined,
+    };
+  }
+  const buttons = admins.map((a) => ([{
+    text: `${bt(lang, "revokeBtn")} ${a.first_name || (a.username ? `@${a.username}` : a.id)}`,
+    callback_data: `revoke:${a.id}`,
+  }]));
+  const lines = admins.map((a) => `• ${formatUserLabel(a)}`).join("\n");
+  return {
+    text: `${prefix}${bt(lang, "adminsHeader", { ownerId, count: admins.length })}\n${lines}\n\n${bt(lang, "adminsTip")}`,
+    reply_markup: { inline_keyboard: buttons },
+  };
 }
 
 function miniAppButton(env, lang = "en") {
@@ -447,19 +475,23 @@ async function handleTelegramWebhook(request, env) {
       });
       await tgApi(env.BOT_TOKEN, "answerCallbackQuery", { callback_query_id: cq.id, text: bt(cqLang, "rejectedToast") });
     } else if (action === "revoke" && targetId && targetId !== ownerId) {
+      const targetUser = admins.find((a) => Number(a.id) === targetId);
       const nextAdmins = admins.filter((a) => Number(a.id) !== targetId);
       await kvPutJson(env, KV_ADMINS_KEY, nextAdmins);
+      const removedLabel = targetUser ? formatUserLabel(targetUser) : `ID ${targetId}`;
+      const panel = buildAdminsPanel(nextAdmins, ownerId, cqLang, `${bt(cqLang, "revokedEdit")} ${removedLabel}`);
       await tgApi(env.BOT_TOKEN, "editMessageText", {
         chat_id: cq.message.chat.id,
         message_id: cq.message.message_id,
-        text: `${bt(cqLang, "revokedEdit")} ${targetId}`,
+        text: panel.text,
+        reply_markup: panel.reply_markup || { inline_keyboard: [] },
       });
       await tgApi(env.BOT_TOKEN, "answerCallbackQuery", { callback_query_id: cq.id, text: bt(cqLang, "revokedToast") });
     }
     return new Response("ok");
   }
 
-  // 2. Handle bot messages (/start, /admins, /admin_request)
+  // 2. Handle bot messages (/start, /admins, /del_admin, /admin_request)
   const msg = update.message;
   if (!msg?.from) return new Response("ok");
   const user = msg.from;
@@ -467,24 +499,43 @@ async function handleTelegramWebhook(request, env) {
   const text = String(msg.text || "").trim();
   const { allowed, isOwner } = await isAuthorizedAdmin(env, user.id);
 
-  if (text.startsWith("/admins") && isOwner) {
-    const admins = await kvGetJson(env, KV_ADMINS_KEY, []);
-    if (!admins.length) {
+  if (text.startsWith("/admins") || text.startsWith("/del_admin") || text.startsWith("/remove_admin")) {
+    if (!isOwner) {
       await tgApi(env.BOT_TOKEN, "sendMessage", {
         chat_id: user.id,
-        text: bt(userLang, "adminsEmpty", { ownerId }),
+        text: bt(userLang, "ownerOnly"),
       });
-    } else {
-      const buttons = admins.map((a) => ([{
-        text: `${bt(userLang, "revokeBtn")} ${a.first_name || a.username || a.id}`,
-        callback_data: `revoke:${a.id}`,
-      }]));
-      await tgApi(env.BOT_TOKEN, "sendMessage", {
-        chat_id: user.id,
-        text: `${bt(userLang, "adminsHeader", { ownerId, count: admins.length })}\n` + admins.map((a) => `• ${formatUserLabel(a)}`).join("\n"),
-        reply_markup: { inline_keyboard: buttons },
-      });
+      return new Response("ok");
     }
+
+    const admins = await kvGetJson(env, KV_ADMINS_KEY, []);
+    let notice = "";
+
+    if (text.startsWith("/del_admin") || text.startsWith("/remove_admin")) {
+      const arg = text.replace(/^\/(?:del_admin|remove_admin)(?:@\S+)?\s*/i, "").trim();
+      if (arg) {
+        const cleanHandle = arg.replace(/^@/, "").toLowerCase();
+        const target = admins.find((a) =>
+          String(a.id) === arg || (a.username && a.username.toLowerCase() === cleanHandle)
+        );
+        if (!target) {
+          notice = bt(userLang, "adminNotFound", { query: arg });
+        } else if (Number(target.id) !== ownerId) {
+          const nextAdmins = admins.filter((a) => Number(a.id) !== Number(target.id));
+          await kvPutJson(env, KV_ADMINS_KEY, nextAdmins);
+          admins.length = 0;
+          admins.push(...nextAdmins);
+          notice = `${bt(userLang, "revokedEdit")} ${formatUserLabel(target)}`;
+        }
+      }
+    }
+
+    const panel = buildAdminsPanel(admins, ownerId, userLang, notice);
+    await tgApi(env.BOT_TOKEN, "sendMessage", {
+      chat_id: user.id,
+      text: panel.text,
+      reply_markup: panel.reply_markup,
+    });
     return new Response("ok");
   }
 
@@ -507,9 +558,12 @@ async function handleTelegramWebhook(request, env) {
 
   // Everyone (admins & clients) gets the Mini App button on /start; Worker determines role automatically
   if (env.APP_URL) {
+    const welcomeText = allowed
+      ? bt(userLang, "adminWelcome") + (isOwner ? bt(userLang, "ownerMenuHint") : "")
+      : bt(userLang, "clientWelcome");
     await tgApi(env.BOT_TOKEN, "sendMessage", {
       chat_id: user.id,
-      text: allowed ? bt(userLang, "adminWelcome") : bt(userLang, "clientWelcome"),
+      text: welcomeText,
       reply_markup: miniAppButton(env, userLang),
     });
   } else {
