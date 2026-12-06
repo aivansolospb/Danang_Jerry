@@ -7,7 +7,6 @@ import {
   getTelegramUserLang,
   hapticImpact,
   initTelegram,
-  openTelegramUrl,
   waitForTelegramReady,
 } from "./telegram.js";
 import {
@@ -183,15 +182,10 @@ function wireControls() {
     applyTheme(state.theme);
   });
 
-  // About modal & unobtrusive developer attribution link
+  // About modal
   document.getElementById("aboutBtn")?.addEventListener("click", () => {
     hapticImpact("light");
     openAboutModal();
-  });
-  document.getElementById("devWatermarkLink")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    hapticImpact("light");
-    openTelegramUrl("https://t.me/AI_vansolo");
   });
 
   // All Filters Sheet / Modal
