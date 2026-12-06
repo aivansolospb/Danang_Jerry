@@ -15,7 +15,12 @@ const KV_STATE_KEY = "crm:state";
 const KV_LISTINGS_KEY = "crm:listings";
 const KV_ADMINS_KEY = "crm:admins";
 const KV_PENDING_KEY = "crm:pending";
+const KV_GROUP_SYNC_KEY = "crm:group_sync";
 const KV_CLIENT_PREFIX = "crm:client:";
+
+const GROUP_SYNC_QUIET_MS = 3 * 60 * 1000;     // Wait 3 min after last album/edited post before syncing
+const GROUP_SYNC_MAX_WAIT_MS = 8 * 60 * 1000;  // Force sync after 8 min even in an active chat
+const GROUP_KV_COOLDOWN_MS = 15 * 1000;        // Avoid redundant KV writes during rapid multi-photo albums
 
 const VALID_STATUSES = new Set(["available", "available_until", "rented"]);
 const MAX_INIT_DATA_AGE_SEC = 86400; // 24 hours
@@ -515,7 +520,38 @@ async function handleTelegramWebhook(request, env) {
     return new Response("ok");
   }
 
-  // 2. Handle private-chat text commands only (ignore group/channel/service messages to prevent DM spam)
+  // 2. Listen silently to source Telegram group/channel posts and schedule a debounced sync
+  const groupMsg = update.message || update.edited_message || update.channel_post || update.edited_channel_post;
+  if (groupMsg && groupMsg.chat?.type !== "private") {
+    const srcUser = String(env.SOURCE_CHAT_USERNAME || "").replace(/^@/, "").toLowerCase();
+    const srcId = String(env.SOURCE_CHAT_ID || "").trim();
+    const chatUser = String(groupMsg.chat?.username || "").toLowerCase();
+    const chatId = String(groupMsg.chat?.id || "");
+    const isTargetGroup = (srcUser && chatUser === srcUser) || (srcId && chatId === srcId);
+    const hasListingContent = Boolean(String(groupMsg.text || groupMsg.caption || "").trim());
+
+    const ownBotId = String(env.BOT_TOKEN || "").split(":")[0];
+    const fromIdStr = String(groupMsg.from?.id || "");
+    const isOwnBot = ownBotId && fromIdStr === ownBotId;
+    const isHumanOrAnonAdmin = !groupMsg.from?.is_bot || Boolean(groupMsg.sender_chat) || fromIdStr === "1087968824" || fromIdStr === "136817688";
+
+    if (isTargetGroup && !isOwnBot && isHumanOrAnonAdmin && hasListingContent) {
+      const now = Date.now();
+      const prevSync = await kvGetJson(env, KV_GROUP_SYNC_KEY, {});
+      if (!prevSync.pending || (now - (prevSync.last_seen_at || 0)) >= GROUP_KV_COOLDOWN_MS) {
+        await kvPutJson(env, KV_GROUP_SYNC_KEY, {
+          pending: true,
+          first_seen_at: prevSync.pending && prevSync.first_seen_at ? prevSync.first_seen_at : now,
+          last_seen_at: now,
+          last_message_id: groupMsg.message_id || prevSync.last_message_id || 0,
+          chat_id: groupMsg.chat?.id || null,
+        });
+      }
+    }
+    return new Response("ok");
+  }
+
+  // 3. Handle private-chat text commands only (ignore group/channel/service messages to prevent DM spam)
   const msg = update.message;
   if (!msg?.from || msg.chat?.type !== "private") return new Response("ok");
   if (msg.from.is_bot) return new Response("ok");
@@ -602,7 +638,68 @@ async function handleTelegramWebhook(request, env) {
   return new Response("ok");
 }
 
+async function handleScheduledSync(env) {
+  const syncMeta = await kvGetJson(env, KV_GROUP_SYNC_KEY, null);
+  if (!syncMeta?.pending) return;
+
+  const now = Date.now();
+  const quietMs = now - (syncMeta.last_seen_at || 0);
+  const totalWaitMs = now - (syncMeta.first_seen_at || 0);
+  if (quietMs < GROUP_SYNC_QUIET_MS && totalWaitMs < GROUP_SYNC_MAX_WAIT_MS) {
+    return;
+  }
+
+  // Prevent duplicate dispatches within 2 minutes or infinite retry loops after 1 hour
+  if (syncMeta.last_dispatched_at && (now - syncMeta.last_dispatched_at) < 120_000) {
+    return;
+  }
+  if (totalWaitMs > 3_600_000) {
+    await kvPutJson(env, KV_GROUP_SYNC_KEY, { ...syncMeta, pending: false, expired_at: now });
+    return;
+  }
+
+  const token = String(env.GH_DISPATCH_TOKEN || "").trim();
+  const repo = String(env.GH_REPO || "").trim();
+  const workflow = String(env.GH_WORKFLOW || "sync.yml").trim();
+  if (!token || !repo) {
+    console.warn("Group sync pending, but GH_DISPATCH_TOKEN or GH_REPO is not configured.");
+    return;
+  }
+
+  const resp = await fetch(
+    `https://api.github.com/repos/${repo}/actions/workflows/${encodeURIComponent(workflow)}/dispatches`,
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json",
+        "User-Agent": "DanangCRM-Worker/1.0",
+      },
+      body: JSON.stringify({ ref: "main" }),
+    }
+  );
+
+  if (resp.ok) {
+    await kvPutJson(env, KV_GROUP_SYNC_KEY, {
+      pending: false,
+      first_seen_at: syncMeta.first_seen_at,
+      last_seen_at: syncMeta.last_seen_at,
+      last_message_id: syncMeta.last_message_id || 0,
+      last_dispatched_at: now,
+    });
+    console.log(`Dispatched ${repo}/${workflow} for message #${syncMeta.last_message_id || "?"}`);
+  } else {
+    const errTxt = await resp.text().catch(() => "");
+    console.error(`GitHub dispatch failed (${resp.status}): ${errTxt.slice(0, 200)}`);
+  }
+}
+
 export default {
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(handleScheduledSync(env));
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";

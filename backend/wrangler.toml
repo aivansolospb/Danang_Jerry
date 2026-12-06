@@ -5,6 +5,12 @@ compatibility_date = "2026-12-01"
 [vars]
 APP_URL = "https://aivansolospb.github.io/Danang_Jerry/"
 ALLOWED_ORIGIN = "https://aivansolospb.github.io"
+SOURCE_CHAT_USERNAME = "JerryapartmentinDANANG"
+GH_REPO = "aivansolospb/Danang_Jerry"
+GH_WORKFLOW = "sync.yml"
+
+[triggers]
+crons = ["*/2 * * * *"]
 
 [[kv_namespaces]]
 binding = "DANANG_CRM_KV"
