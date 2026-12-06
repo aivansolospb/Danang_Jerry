@@ -1,10 +1,11 @@
 // Leaflet map initialization, clustering, vertical price stacks at zoom 16+, and interactive CRM popups
 
-import { CONFIG } from "./config.js?v=20261206g";
-import { getRoomLabel, t } from "./i18n.js?v=20261206g";
-import { favs, getClientNote, isAdminMode, state } from "./state.js?v=20261206g";
-import { formatPriceVnd } from "./data.js?v=20261206g";
-import { openTelegramUrl, hapticImpact } from "./telegram.js?v=20261206g";
+import { CONFIG } from "./config.js?v=20261206h";
+import { getRoomLabel, t } from "./i18n.js?v=20261206h";
+import { favs, getClientNote, isAdminMode, state } from "./state.js?v=20261206h";
+import { formatPriceVnd, updateListingMedia } from "./data.js?v=20261206h";
+import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206h";
+import { openTelegramUrl, hapticImpact } from "./telegram.js?v=20261206h";
 import {
   buildContactBarHtml,
   buildFeaturesHtml,
@@ -16,7 +17,7 @@ import {
   formatBeachDist,
   safeHttpUrl,
   updateFavButtonEl,
-} from "./ui.js?v=20261206g";
+} from "./ui.js?v=20261206h";
 
 let map = null;
 let clusterGroup = null;
@@ -211,7 +212,7 @@ function buildGroupListPopupHtml(group) {
     .map((item) => {
       const safeThumb = safeHttpUrl(item.media?.[0]?.u);
       const thumb = safeThumb
-        ? `<img class="popup-spot-thumb" src="${escapeHtml(safeThumb)}" alt="" referrerpolicy="no-referrer">`
+        ? `<img class="popup-spot-thumb" data-popup-img-uid="${escapeHtml(item.uid)}" src="${escapeHtml(safeThumb)}" alt="" referrerpolicy="no-referrer">`
         : "";
       const dotCls = item.status === "rented"
         ? "dot-rented"
@@ -419,6 +420,31 @@ export function rebuildMapMarkers(items) {
           m.getPopup()?.update();
           wirePopupEvents(m.getPopup()?.getElement());
         });
+      });
+
+      // Auto-refresh expired photos directly when opening the small map pin popup
+      if (!m._recoveredUids) m._recoveredUids = new Set();
+      popEl.querySelectorAll("img").forEach((img) => {
+        img.addEventListener("error", async () => {
+          img.style.visibility = "hidden";
+          const targetUid = img.dataset.popupImgUid || img.closest("[data-lb-uid]")?.dataset.lbUid || sel.uid;
+          if (!targetUid || m._recoveredUids.has(targetUid) || !isCloudEnabled()) return;
+          m._recoveredUids.add(targetUid);
+          const fresh = await refreshListingMedia(targetUid);
+          if (!fresh?.length) return;
+          updateListingMedia(targetUid, fresh);
+          const inGroup = group.find((it) => it.uid === targetUid);
+          if (inGroup) inGroup.media = fresh;
+          if (sel.uid === targetUid) sel.media = fresh;
+          if (m.isPopupOpen()) {
+            const curSel = markerActiveItem.get(m) || { mode: "item", item: anchor };
+            const htmlNext = curSel.mode === "list"
+              ? buildGroupListPopupHtml(group)
+              : buildItemPopupHtml(curSel.item, group);
+            m.setPopupContent(htmlNext);
+            wirePopupEvents(m.getPopup()?.getElement());
+          }
+        }, { once: true });
       });
     };
 

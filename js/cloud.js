@@ -1,7 +1,7 @@
 // Cloud sync client for Cloudflare Worker + Telegram WebApp initData (Admin & Client roles)
 
-import { CONFIG } from "./config.js?v=20261206g";
-import { getInitData } from "./telegram.js?v=20261206g";
+import { CONFIG } from "./config.js?v=20261206h";
+import { getInitData } from "./telegram.js?v=20261206h";
 
 let cloudRole = "local"; // "local" | "admin" | "client" | "offline"
 let cloudUser = null;
