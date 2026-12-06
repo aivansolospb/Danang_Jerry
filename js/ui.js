@@ -3,16 +3,20 @@
 import { CONFIG, FEATURE_DEFS } from "./config.js";
 import { getRoomLabel, t } from "./i18n.js";
 import { favs, getClientNote, getEditedCount, isAdminMode, state } from "./state.js";
-import { daysUntilDate, formatPriceVnd, isFreeingSoon } from "./data.js";
+import { daysUntilDate, formatPriceVnd, getListingDisplayId, isFreeingSoon } from "./data.js";
 import { hapticImpact, hapticNotification, openTelegramUrl } from "./telegram.js";
 
 export function buildJerryContactUrl(item) {
+  const tg = item.tg_link || item.tg_url || "";
   const msg = t("jerryGreeting", {
+    id: getListingDisplayId(item),
     room: getRoomLabel(item.room_type),
     price: formatPriceVnd(item),
     location: item.location || "Da Nang",
-    tg: item.tg_link || item.tg_url || "",
-  });
+    tg,
+  })
+    .replace(/:\s*$/, "")
+    .trim();
   return `https://t.me/${CONFIG.jerryTelegram}?text=${encodeURIComponent(msg)}`;
 }
 
@@ -302,10 +306,13 @@ function createCardElement(item) {
     ? `<a class="mini-btn" href="${escapeHtml(item.tg_link || item.tg_url)}" target="_blank" rel="noopener">✈️ ${escapeHtml(t("actTg"))}</a>`
     : `<button type="button" class="mini-btn btn-tg" data-act="message-jerry">💬 ${escapeHtml(t("messageBtn"))}</button>`;
 
+  const displayId = getListingDisplayId(item);
+
   card.innerHTML = `
     <div class="card-top">
       <span class="badge ${badgeCls}">${escapeHtml(getRoomLabel(item.room_type))}</span>
       ${item.district ? `<span class="badge">📍 ${escapeHtml(item.district)}</span>` : ""}
+      ${displayId ? `<span class="badge badge-id">${escapeHtml(displayId)}</span>` : ""}
       <span class="price">${escapeHtml(formatPriceVnd(item))} VND</span>
     </div>
     <div class="card-status-row">

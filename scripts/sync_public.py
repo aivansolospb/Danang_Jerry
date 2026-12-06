@@ -115,6 +115,26 @@ def worker_push_listings(worker_url: str, sync_secret: str, listings: list[dict]
         raise SystemExit(f"Worker push failed: HTTP {e.code} -> {err_body}")
 
 
+def worker_push_sync_report(worker_url: str, sync_secret: str, report: dict) -> None:
+    if not worker_url or not sync_secret:
+        return
+    try:
+        req = urllib.request.Request(
+            f"{worker_url.rstrip('/')}/internal/sync-log",
+            data=json.dumps(report).encode("utf-8"),
+            method="POST",
+            headers={
+                "X-Sync-Secret": sync_secret,
+                "Content-Type": "application/json",
+                "User-Agent": "DanangMapSync/1.0",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=15) as r:
+            r.read()
+    except Exception as exc:
+        print(f"Sync log report skipped ({exc})")
+
+
 def seed_from_export(export_path: str, use_llm: bool = False) -> None:
     export_data = load_json(export_path, {})
     existing = {x["id"]: x for x in load_json(LISTINGS_PATH, [])}
@@ -400,6 +420,18 @@ def incremental_sync(
 
     if not has_listing_changes and not has_cursor_advance and not do_full_audit:
         print(f"No new posts (last_scanned_id={last_scanned_id}). Skipped KV push & state write.")
+        worker_push_sync_report(worker_url, sync_secret, {
+            "ts": datetime.now(timezone.utc).isoformat(),
+            "mode": "fast",
+            "added": 0,
+            "removed": 0,
+            "changed": False,
+            "sheets_changed": False,
+            "total": len(listings),
+            "last_scanned_id": last_scanned_id,
+            "llm_enabled": use_llm and bool(os.environ.get("GROQ_API_KEY", "").strip()),
+            "errors": error_count,
+        })
         return
 
     all_sources = [*new_items, *kept_tg, *gs_items, *other_items]
@@ -421,6 +453,18 @@ def incremental_sync(
         "last_full_audit_at": now_iso if do_full_audit else sync_state.get("last_full_audit_at", ""),
     }
     save_json(STATE_PATH, next_state)
+    worker_push_sync_report(worker_url, sync_secret, {
+        "ts": now_iso,
+        "mode": "full" if do_full_audit else "fast",
+        "added": len(new_items),
+        "removed": removed,
+        "changed": changed_existing,
+        "sheets_changed": sheets_changed,
+        "total": len(combined),
+        "last_scanned_id": highest_seen_id,
+        "llm_enabled": use_llm and bool(os.environ.get("GROQ_API_KEY", "").strip()),
+        "errors": error_count,
+    })
     print(
         f"Sync complete ({'full' if do_full_audit else 'fast'}): "
         f"+{len(new_items)} new, -{removed} deleted, changed={changed_existing}, "

@@ -146,6 +146,12 @@
 .badge-house { background: var(--house-soft); color: var(--house); }
 .badge-studio { background: var(--studio-soft); color: var(--studio); }
 .badge-src { font-weight: 500; color: var(--muted); }
+.badge-id {
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
 
 .price {
   font-weight: 800;

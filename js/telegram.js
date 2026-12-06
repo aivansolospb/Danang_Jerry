@@ -104,6 +104,17 @@ export function getTelegramColorScheme() {
   }
 }
 
+export function getStartParam() {
+  try {
+    const fromTg = getWebApp()?.initDataUnsafe?.start_param;
+    if (fromTg) return String(fromTg).trim();
+    const qs = new URLSearchParams(window.location.search);
+    return (qs.get("tgWebAppStartParam") || qs.get("startapp") || qs.get("id") || "").trim();
+  } catch {
+    return "";
+  }
+}
+
 export function applyTelegramThemeParams(tg = getWebApp()) {
   if (!tg?.themeParams) return;
   const root = document.documentElement;

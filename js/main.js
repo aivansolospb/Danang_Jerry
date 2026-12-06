@@ -3,6 +3,7 @@
 import { CONFIG } from "./config.js";
 import { getLang, normalizeLangCode, setLang, t } from "./i18n.js";
 import {
+  getStartParam,
   getTelegramColorScheme,
   getTelegramUserLang,
   hapticImpact,
@@ -430,6 +431,23 @@ async function bootstrap() {
     applyRoleUI();
     populateSourceChips(getSourceCounts());
     render();
+
+    // Open specific listing if launched via ?startapp=<uid|id> or ?id=<uid|id>
+    const startParam = getStartParam();
+    if (startParam) {
+      const cleanParam = startParam.replace(/^#/, "").trim().toLowerCase();
+      const target = getAllListings().find((x) =>
+        String(x.uid || "").toLowerCase() === cleanParam ||
+        (x.id && String(x.id).toLowerCase() === cleanParam) ||
+        String(x.uid || "").toLowerCase() === `j_${cleanParam}`
+      );
+      if (target) {
+        if (target.lat && target.lng) {
+          zoomToListing(target.uid);
+        }
+        openDetailModal(target.uid);
+      }
+    }
   } catch (err) {
     console.error(err);
     const pill = document.getElementById("statsPill");

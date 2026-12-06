@@ -16,7 +16,12 @@ const KV_LISTINGS_KEY = "crm:listings";
 const KV_ADMINS_KEY = "crm:admins";
 const KV_PENDING_KEY = "crm:pending";
 const KV_GROUP_SYNC_KEY = "crm:group_sync";
+const KV_LOGS_KEY = "crm:logs";
+const KV_SYNC_REPORT_KEY = "crm:sync_report";
+const KV_BOT_PROMPT_PREFIX = "crm:bot_prompt:";
 const KV_CLIENT_PREFIX = "crm:client:";
+
+const MAX_LOG_ENTRIES = 30;
 
 const GROUP_SYNC_QUIET_MS = 3 * 60 * 1000;     // Wait 3 min after last album/edited post before syncing
 const GROUP_SYNC_MAX_WAIT_MS = 8 * 60 * 1000;  // Force sync after 8 min even in an active chat
@@ -183,6 +188,171 @@ async function kvPutJson(env, key, value) {
   await env.DANANG_CRM_KV.put(key, JSON.stringify(value));
 }
 
+function formatVietnamTime(tsInput, withDate = true) {
+  const ms = typeof tsInput === "number" ? tsInput : Date.parse(tsInput || "");
+  if (!Number.isFinite(ms)) return "—";
+  const vn = new Date(ms + 7 * 3600 * 1000);
+  const dd = String(vn.getUTCDate()).padStart(2, "0");
+  const mm = String(vn.getUTCMonth() + 1).padStart(2, "0");
+  const hh = String(vn.getUTCHours()).padStart(2, "0");
+  const min = String(vn.getUTCMinutes()).padStart(2, "0");
+  return withDate ? `${dd}.${mm} ${hh}:${min}` : `${hh}:${min}`;
+}
+
+async function appendLog(env, event, detail = "", level = "info") {
+  try {
+    const logs = await kvGetJson(env, KV_LOGS_KEY, []);
+    const next = [
+      { ts: new Date().toISOString(), level, event: String(event), detail: String(detail).slice(0, 180) },
+      ...(Array.isArray(logs) ? logs : []),
+    ].slice(0, MAX_LOG_ENTRIES);
+    await kvPutJson(env, KV_LOGS_KEY, next);
+  } catch (err) {
+    console.error("appendLog error:", err);
+  }
+}
+
+function addDaysIctIso(days) {
+  const vnNow = new Date(Date.now() + 7 * 3600 * 1000);
+  vnNow.setUTCDate(vnNow.getUTCDate() + days);
+  return vnNow.toISOString().slice(0, 10);
+}
+
+function addMonthsIctIso(months) {
+  const vnNow = new Date(Date.now() + 7 * 3600 * 1000);
+  vnNow.setUTCMonth(vnNow.getUTCMonth() + months);
+  return vnNow.toISOString().slice(0, 10);
+}
+
+function parseFlexibleDate(raw) {
+  const s = String(raw || "").trim();
+  const mIso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (mIso) {
+    const [, y, m, d] = mIso;
+    const dt = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
+    if (dt.getUTCFullYear() === Number(y) && dt.getUTCMonth() === Number(m) - 1 && dt.getUTCDate() === Number(d)) {
+      return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+    return null;
+  }
+  const mDmY = s.match(/^(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?$/);
+  if (mDmY) {
+    const day = Number(mDmY[1]);
+    const month = Number(mDmY[2]);
+    const vnToday = new Date(Date.now() + 7 * 3600 * 1000);
+    let year = mDmY[3] ? Number(mDmY[3]) : vnToday.getUTCFullYear();
+    if (year < 100) year += 2000;
+    const dt = new Date(Date.UTC(year, month - 1, day));
+    if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) return null;
+    if (!mDmY[3] && dt.getTime() < Date.UTC(vnToday.getUTCFullYear(), vnToday.getUTCMonth(), vnToday.getUTCDate())) {
+      year += 1;
+    }
+    return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  }
+  return null;
+}
+
+function getListingShortId(item) {
+  const uid = String(item?.uid || "");
+  if (uid.startsWith("j_") && item?.id) return `#${item.id}`;
+  return uid ? `#${uid}` : `#${item?.id || "?"}`;
+}
+
+function extractListingCandidatesFromMsg(msg) {
+  const cands = [];
+  const push = (v) => {
+    const val = String(v || "").trim().replace(/^#/, "");
+    if (val && !cands.includes(val)) cands.push(val);
+  };
+  const fwdMsgId = msg?.forward_origin?.message_id || msg?.forward_from_message_id;
+  if (fwdMsgId) push(`j_${fwdMsgId}`);
+
+  const body = `${msg?.text || ""}\n${msg?.caption || ""}`.trim();
+  for (const m of body.matchAll(/(?:t\.me\/[^/\s]+\/|startapp=(?:j_)?)(\d{1,8}|[a-z0-9_-]+)/gi)) {
+    push(m[1]);
+  }
+  for (const m of body.matchAll(/#(j_\d{1,8}|gs_[a-z0-9_-]+|\d{1,8})\b/gi)) {
+    push(m[1]);
+  }
+  for (const m of body.matchAll(/\b(j_\d{1,8}|gs_[a-z0-9_-]+)\b/gi)) {
+    push(m[1]);
+  }
+  const mCmd = body.match(/^\/(?:status|id|find)\s+#?(\S+)/i);
+  if (mCmd) push(mCmd[1]);
+  const mNum = body.match(/^#?(\d{1,7})$/);
+  if (mNum) push(mNum[1]);
+  return cands;
+}
+
+function findListingByCandidates(listings, cands) {
+  for (const raw of cands) {
+    const low = raw.toLowerCase();
+    const hit = listings.find((x) =>
+      String(x.uid || "").toLowerCase() === low ||
+      (x.id && String(x.id).toLowerCase() === low) ||
+      String(x.uid || "").toLowerCase() === `j_${low}`
+    );
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function formatBotStatusLine(item, edit, lang = "en") {
+  const st = edit?.status ?? item.status ?? "available";
+  const avUntil = edit && "available_until" in edit ? edit.available_until : item.available_until;
+  const rnUntil = edit && "rented_until" in edit ? edit.rented_until : item.rented_until;
+  if (st === "available_until") {
+    return lang === "ru"
+      ? `⏳ Свободно до ${avUntil || "—"}`
+      : lang === "vi"
+        ? `⏳ Trống đến ${avUntil || "—"}`
+        : `⏳ Free until ${avUntil || "—"}`;
+  }
+  if (st === "rented") {
+    return lang === "ru"
+      ? (rnUntil ? `🔒 Сдано до ${rnUntil}` : "🔒 Сдано")
+      : lang === "vi"
+        ? (rnUntil ? `🔒 Đã thuê đến ${rnUntil}` : "🔒 Đã thuê")
+        : (rnUntil ? `🔒 Rented until ${rnUntil}` : "🔒 Rented");
+  }
+  return lang === "ru" ? "✅ Свободно" : lang === "vi" ? "✅ Đang trống" : "✅ Available";
+}
+
+function buildBotListingCard(item, edit, lang, env, notice = "") {
+  const shortId = getListingShortId(item);
+  const price = item.price_m ? `${item.price_m}M VND` : "—";
+  const loc = [item.location, item.district].filter(Boolean).join(" · ");
+  const stLine = formatBotStatusLine(item, edit, lang);
+  const prefix = notice ? `${notice}\n\n` : "";
+  const text = `${prefix}🏠 ${shortId} · ${item.room_type || "Listing"} · ${price}\n📍 ${loc || "Da Nang"}\n${stLine}`;
+
+  const uid = item.uid;
+  const rows = [
+    [
+      { text: lang === "ru" ? "✅ Свободно" : "✅ Available", callback_data: `ls:avail:${uid}` },
+      { text: lang === "ru" ? "🔒 Сдано" : "🔒 Rented", callback_data: `ls:rent:${uid}` },
+    ],
+    [
+      { text: lang === "ru" ? "📅 +2 нед" : "+2w", callback_data: `ls:d14:${uid}` },
+      { text: lang === "ru" ? "📅 +1 мес" : "+1m", callback_data: `ls:m1:${uid}` },
+      { text: lang === "ru" ? "📅 +3 мес" : "+3m", callback_data: `ls:m3:${uid}` },
+      { text: lang === "ru" ? "📅 +6 мес" : "+6m", callback_data: `ls:m6:${uid}` },
+    ],
+    [
+      { text: lang === "ru" ? "✏️ Своя дата" : "✏️ Custom date", callback_data: `ls:ask:${uid}` },
+      ...(item.tg_url ? [{ text: lang === "ru" ? "✈️ Пост" : "✈️ Post", url: item.tg_url }] : []),
+    ],
+  ];
+  if (env.APP_URL) {
+    const sep = env.APP_URL.includes("?") ? "&" : "?";
+    rows.push([{
+      text: lang === "ru" ? "🗺 Открыть в карте" : "🗺 Open in App",
+      web_app: { url: `${env.APP_URL}${sep}id=${encodeURIComponent(uid)}` },
+    }]);
+  }
+  return { text, reply_markup: { inline_keyboard: rows } };
+}
+
 async function tgApi(botToken, method, payload) {
   const res = await fetch(`https://api.telegram.org/bot${botToken}/${method}`, {
     method: "POST",
@@ -265,7 +435,7 @@ const BOT_I18N = {
     adminsHeader: "👑 Owner: ID {ownerId}\n👥 Admins ({count}):",
     adminsTip: "Tap a button below or send /del_admin <ID or @username>",
     adminNotFound: "⚠️ Admin not found: {query}",
-    ownerMenuHint: "\n\n⚙️ Admin management: /admins",
+    ownerMenuHint: "\n\n⚙️ Admin management: /admins · Logs: /logs\n💡 Forward a post/message or send ID (e.g. 9433) to change status.",
     revokeBtn: "🗑 Remove",
     noAppUrlAdmin: "✅ Authorized as admin. Set APP_URL in wrangler.toml.",
     noAppUrlClient: "🏠 Catalog opening soon (set APP_URL in wrangler.toml).",
@@ -296,7 +466,7 @@ const BOT_I18N = {
     adminsHeader: "👑 Chủ sở hữu: ID {ownerId}\n👥 Admin ({count}):",
     adminsTip: "Bấm nút bên dưới hoặc gửi /del_admin <ID hoặc @username>",
     adminNotFound: "⚠️ Không tìm thấy admin: {query}",
-    ownerMenuHint: "\n\n⚙️ Quản lý admin: /admins",
+    ownerMenuHint: "\n\n⚙️ Quản lý admin: /admins · Nhật ký: /logs\n💡 Chuyển tiếp tin nhắn hoặc gửi ID (vd: 9433) để đổi trạng thái.",
     revokeBtn: "🗑 Thu hồi",
     noAppUrlAdmin: "✅ Đã xác thực admin. Hãy đặt APP_URL trong wrangler.toml.",
     noAppUrlClient: "🏠 Danh mục sắp mở (hãy đặt APP_URL trong wrangler.toml).",
@@ -327,7 +497,7 @@ const BOT_I18N = {
     adminsHeader: "👑 Владелец: ID {ownerId}\n👥 Админы ({count}):",
     adminsTip: "Нажмите кнопку ниже или отправьте /del_admin <ID или @username>",
     adminNotFound: "⚠️ Админ не найден: {query}",
-    ownerMenuHint: "\n\n⚙️ Управление админами: /admins",
+    ownerMenuHint: "\n\n⚙️ Админы: /admins · Логи: /logs\n💡 Перешлите пост/сообщение или отправьте ID (напр. 9433), чтобы сменить статус.",
     revokeBtn: "🗑 Удалить",
     noAppUrlAdmin: "✅ Вы авторизованы как администратор. Укажите APP_URL в wrangler.toml.",
     noAppUrlClient: "🏠 Каталог скоро откроется (укажите APP_URL в wrangler.toml).",
@@ -448,6 +618,75 @@ async function handleTelegramWebhook(request, env) {
     const cq = update.callback_query;
     const fromId = Number(cq.from?.id);
     const cqLang = normalizeBotLang(cq.from?.language_code);
+    const rawData = String(cq.data || "");
+
+    // Listing quick status buttons (any authorized admin: owner or approved)
+    if (rawData.startsWith("ls:")) {
+      const { allowed } = await isAuthorizedAdmin(env, fromId);
+      if (!allowed) {
+        await tgApi(env.BOT_TOKEN, "answerCallbackQuery", {
+          callback_query_id: cq.id,
+          text: "Admin access required",
+          show_alert: true,
+        });
+        return new Response("ok");
+      }
+      const [, op, ...uidParts] = rawData.split(":");
+      const uid = uidParts.join(":");
+      const [listings, crmState] = await Promise.all([
+        kvGetJson(env, KV_LISTINGS_KEY, []),
+        kvGetJson(env, KV_STATE_KEY, { edits: {}, favs: [] }),
+      ]);
+      const item = listings.find((x) => x.uid === uid);
+      if (!item) {
+        await tgApi(env.BOT_TOKEN, "answerCallbackQuery", { callback_query_id: cq.id, text: "Listing not found", show_alert: true });
+        return new Response("ok");
+      }
+
+      if (op === "ask") {
+        await kvPutJson(env, `${KV_BOT_PROMPT_PREFIX}${fromId}`, { uid, expires_at: Date.now() + 10 * 60 * 1000 });
+        await tgApi(env.BOT_TOKEN, "answerCallbackQuery", { callback_query_id: cq.id });
+        await tgApi(env.BOT_TOKEN, "sendMessage", {
+          chat_id: fromId,
+          text: cqLang === "ru"
+            ? `📅 Пришлите дату, до которой сдан ${getListingShortId(item)} (например 15.01.2027 или 2027-01-15).\nДля отмены: /cancel`
+            : `📅 Send rented-until date for ${getListingShortId(item)} (e.g. 15.01.2027 or 2027-01-15).\n/cancel to abort`,
+        });
+        return new Response("ok");
+      }
+
+      let patch = null;
+      if (op === "avail") patch = { status: "available", available_until: null, rented_until: null };
+      else if (op === "rent") patch = { status: "rented", rented_until: null, available_until: null };
+      else if (op === "d14") patch = { status: "rented", rented_until: addDaysIctIso(14), available_until: null };
+      else if (op === "m1") patch = { status: "rented", rented_until: addMonthsIctIso(1), available_until: null };
+      else if (op === "m3") patch = { status: "rented", rented_until: addMonthsIctIso(3), available_until: null };
+      else if (op === "m6") patch = { status: "rented", rented_until: addMonthsIctIso(6), available_until: null };
+
+      if (patch) {
+        patch.updated_at = new Date().toISOString().slice(0, 10);
+        patch.updated_by = cq.from?.username ? `@${cq.from.username}` : String(fromId);
+        crmState.edits = crmState.edits || {};
+        crmState.edits[uid] = { ...(crmState.edits[uid] || {}), ...patch };
+        crmState.updated_at = new Date().toISOString();
+        await kvPutJson(env, KV_STATE_KEY, crmState);
+        await appendLog(env, "bot_status", `${getListingShortId(item)} -> ${patch.status}${patch.rented_until ? ` until ${patch.rented_until}` : ""} (${patch.updated_by})`);
+
+        const card = buildBotListingCard(item, crmState.edits[uid], cqLang, env);
+        await tgApi(env.BOT_TOKEN, "editMessageText", {
+          chat_id: cq.message.chat.id,
+          message_id: cq.message.message_id,
+          text: card.text,
+          reply_markup: card.reply_markup,
+        });
+        await tgApi(env.BOT_TOKEN, "answerCallbackQuery", {
+          callback_query_id: cq.id,
+          text: cqLang === "ru" ? "✅ Статус сохранён" : "✅ Saved",
+        });
+      }
+      return new Response("ok");
+    }
+
     if (fromId !== ownerId) {
       await tgApi(env.BOT_TOKEN, "answerCallbackQuery", {
         callback_query_id: cq.id,
@@ -473,9 +712,11 @@ async function handleTelegramWebhook(request, env) {
           approved_at: new Date().toISOString(),
         });
         await kvPutJson(env, KV_ADMINS_KEY, admins);
+        await appendLog(env, "admin_approved", formatUserLabel(reqUser));
       }
       delete pending[String(targetId)];
       await kvPutJson(env, KV_PENDING_KEY, pending);
+      await appendLog(env, "admin_rejected", formatUserLabel(reqUser));
 
       await tgApi(env.BOT_TOKEN, "editMessageText", {
         chat_id: cq.message.chat.id,
@@ -496,6 +737,7 @@ async function handleTelegramWebhook(request, env) {
       const reqUser = pending[String(targetId)] || { id: targetId };
       delete pending[String(targetId)];
       await kvPutJson(env, KV_PENDING_KEY, pending);
+      await appendLog(env, "admin_rejected", formatUserLabel(reqUser));
 
       await tgApi(env.BOT_TOKEN, "editMessageText", {
         chat_id: cq.message.chat.id,
@@ -507,6 +749,7 @@ async function handleTelegramWebhook(request, env) {
       const targetUser = admins.find((a) => Number(a.id) === targetId);
       const nextAdmins = admins.filter((a) => Number(a.id) !== targetId);
       await kvPutJson(env, KV_ADMINS_KEY, nextAdmins);
+      await appendLog(env, "admin_revoked", `ID ${targetId}`);
       const removedLabel = targetUser ? formatUserLabel(targetUser) : `ID ${targetId}`;
       const panel = buildAdminsPanel(nextAdmins, ownerId, cqLang, `${bt(cqLang, "revokedEdit")} ${removedLabel}`);
       await tgApi(env.BOT_TOKEN, "editMessageText", {
@@ -538,7 +781,8 @@ async function handleTelegramWebhook(request, env) {
     if (isTargetGroup && !isOwnBot && isHumanOrAnonAdmin && hasListingContent) {
       const now = Date.now();
       const prevSync = await kvGetJson(env, KV_GROUP_SYNC_KEY, {});
-      if (!prevSync.pending || (now - (prevSync.last_seen_at || 0)) >= GROUP_KV_COOLDOWN_MS) {
+      const isFreshBatch = !prevSync.pending;
+      if (isFreshBatch || (now - (prevSync.last_seen_at || 0)) >= GROUP_KV_COOLDOWN_MS) {
         await kvPutJson(env, KV_GROUP_SYNC_KEY, {
           pending: true,
           first_seen_at: prevSync.pending && prevSync.first_seen_at ? prevSync.first_seen_at : now,
@@ -546,21 +790,128 @@ async function handleTelegramWebhook(request, env) {
           last_message_id: groupMsg.message_id || prevSync.last_message_id || 0,
           chat_id: groupMsg.chat?.id || null,
         });
+        if (isFreshBatch) {
+          await appendLog(env, "group_post", `#${groupMsg.message_id || "?"} queued (3m debounce)`);
+        }
       }
     }
     return new Response("ok");
   }
 
-  // 3. Handle private-chat text commands only (ignore group/channel/service messages to prevent DM spam)
+  // 3. Handle private-chat messages & commands only (ignore non-private chats)
   const msg = update.message;
   if (!msg?.from || msg.chat?.type !== "private") return new Response("ok");
   if (msg.from.is_bot) return new Response("ok");
-  const text = String(msg.text || "").trim();
-  if (!text) return new Response("ok");
+  const text = String(msg.text || msg.caption || "").trim();
+  const hasForward = Boolean(msg.forward_origin || msg.forward_from_message_id);
+  if (!text && !hasForward) return new Response("ok");
 
   const user = msg.from;
   const userLang = normalizeBotLang(user.language_code);
   const { allowed, isOwner } = await isAuthorizedAdmin(env, user.id);
+
+  if (text.startsWith("/logs")) {
+    if (!allowed) {
+      await tgApi(env.BOT_TOKEN, "sendMessage", { chat_id: user.id, text: bt(userLang, "ownerOnly") });
+      return new Response("ok");
+    }
+    const [groupMeta, syncRep, logs] = await Promise.all([
+      kvGetJson(env, KV_GROUP_SYNC_KEY, {}),
+      kvGetJson(env, KV_SYNC_REPORT_KEY, null),
+      kvGetJson(env, KV_LOGS_KEY, []),
+    ]);
+
+    const groupLine = groupMeta?.pending
+      ? `⏳ Ждёт синка (пост #${groupMeta.last_message_id || "?"}, последн. в ${formatVietnamTime(groupMeta.last_seen_at, false)})`
+      : (groupMeta?.last_dispatched_at
+        ? `✅ Очередь пуста (последний запуск ${formatVietnamTime(groupMeta.last_dispatched_at)})`
+        : "ℹ️ Групповых триггеров ещё не было");
+
+    const syncLine = syncRep
+      ? `🔄 Последний sync (${syncRep.mode || "fast"} · ${formatVietnamTime(syncRep.ts)}): +${syncRep.added || 0} / -${syncRep.removed || 0}, всего ${syncRep.total || 0}, cursor #${syncRep.last_scanned_id || "?"}, Groq=${syncRep.llm_enabled ? "ON" : "OFF"}, errors=${syncRep.errors || 0}`
+      : "🔄 Отчётов sync_public.py ещё нет";
+
+    const logLines = Array.isArray(logs) && logs.length
+      ? logs.slice(0, 15).map((l) => `• [${formatVietnamTime(l.ts)}] ${l.event}: ${l.detail}`).join("\n")
+      : "• Логи пока пусты";
+
+    await tgApi(env.BOT_TOKEN, "sendMessage", {
+      chat_id: user.id,
+      text: `📋 Логи Da Nang CRM (ICT UTC+7)\n\n${groupLine}\n${syncLine}\n\nПоследние события:\n${logLines}`,
+    });
+    return new Response("ok");
+  }
+
+  if (text.startsWith("/cancel")) {
+    await env.DANANG_CRM_KV.delete(`${KV_BOT_PROMPT_PREFIX}${user.id}`);
+    await tgApi(env.BOT_TOKEN, "sendMessage", {
+      chat_id: user.id,
+      text: userLang === "ru" ? "Отменено." : "Cancelled.",
+    });
+    return new Response("ok");
+  }
+
+  // Handle pending custom date input or forwarded message / listing ID from authorized admin
+  if (allowed && !text.startsWith("/start") && !text.startsWith("/admins") && !text.startsWith("/del_admin") && !text.startsWith("/remove_admin") && !text.startsWith("/admin_request") && !text.startsWith("/request")) {
+    const promptKey = `${KV_BOT_PROMPT_PREFIX}${user.id}`;
+    const pendingPrompt = await kvGetJson(env, promptKey, null);
+    if (pendingPrompt?.uid && pendingPrompt.expires_at > Date.now()) {
+      const parsedDate = parseFlexibleDate(text);
+      if (parsedDate) {
+        const [listings, crmState] = await Promise.all([
+          kvGetJson(env, KV_LISTINGS_KEY, []),
+          kvGetJson(env, KV_STATE_KEY, { edits: {}, favs: [] }),
+        ]);
+        const item = listings.find((x) => x.uid === pendingPrompt.uid);
+        await env.DANANG_CRM_KV.delete(promptKey);
+        if (item) {
+          const patch = {
+            status: "rented",
+            rented_until: parsedDate,
+            available_until: null,
+            updated_at: new Date().toISOString().slice(0, 10),
+            updated_by: user.username ? `@${user.username}` : String(user.id),
+          };
+          crmState.edits = crmState.edits || {};
+          crmState.edits[item.uid] = { ...(crmState.edits[item.uid] || {}), ...patch };
+          crmState.updated_at = new Date().toISOString();
+          await kvPutJson(env, KV_STATE_KEY, crmState);
+          await appendLog(env, "bot_status", `${getListingShortId(item)} -> rented until ${parsedDate} (${patch.updated_by})`);
+
+          const card = buildBotListingCard(item, crmState.edits[item.uid], userLang, env, userLang === "ru" ? `✅ Сохранено: сдано до ${parsedDate}` : `✅ Saved: rented until ${parsedDate}`);
+          await tgApi(env.BOT_TOKEN, "sendMessage", { chat_id: user.id, text: card.text, reply_markup: card.reply_markup });
+          return new Response("ok");
+        }
+      }
+    }
+
+    const cands = extractListingCandidatesFromMsg(msg);
+    if (cands.length > 0) {
+      const [listings, crmState] = await Promise.all([
+        kvGetJson(env, KV_LISTINGS_KEY, []),
+        kvGetJson(env, KV_STATE_KEY, { edits: {}, favs: [] }),
+      ]);
+      const item = findListingByCandidates(listings, cands);
+      if (item) {
+        const card = buildBotListingCard(item, crmState.edits?.[item.uid], userLang, env);
+        await tgApi(env.BOT_TOKEN, "sendMessage", { chat_id: user.id, text: card.text, reply_markup: card.reply_markup });
+      } else {
+        await tgApi(env.BOT_TOKEN, "sendMessage", {
+          chat_id: user.id,
+          text: userLang === "ru" ? `⚠️ Объект (${cands[0]}) не найден в базе.` : `⚠️ Listing (${cands[0]}) not found.`,
+        });
+      }
+      return new Response("ok");
+    }
+
+    if (pendingPrompt?.uid && pendingPrompt.expires_at > Date.now()) {
+      await tgApi(env.BOT_TOKEN, "sendMessage", {
+        chat_id: user.id,
+        text: userLang === "ru" ? "Не распознал дату. Введите в формате 15.01.2027 (или /cancel):" : "Invalid date. Try 15.01.2027 (or /cancel):",
+      });
+      return new Response("ok");
+    }
+  }
 
   if (text.startsWith("/admins") || text.startsWith("/del_admin") || text.startsWith("/remove_admin")) {
     if (!isOwner) {
@@ -688,9 +1039,11 @@ async function handleScheduledSync(env) {
       last_message_id: syncMeta.last_message_id || 0,
       last_dispatched_at: now,
     });
+    await appendLog(env, "sync_dispatch", `Triggered ${workflow} for #${syncMeta.last_message_id || "?"}`);
     console.log(`Dispatched ${repo}/${workflow} for message #${syncMeta.last_message_id || "?"}`);
   } else {
     const errTxt = await resp.text().catch(() => "");
+    await appendLog(env, "sync_dispatch_err", `HTTP ${resp.status}: ${errTxt.slice(0, 100)}`, "error");
     console.error(`GitHub dispatch failed (${resp.status}): ${errTxt.slice(0, 200)}`);
   }
 }
@@ -740,6 +1093,20 @@ export default {
         return jsonResp({ ok: true, count: body.listings.length }, 200, env, origin);
       }
       return jsonResp({ error: "Method not allowed" }, 405, env, origin);
+    }
+
+    if (url.pathname === "/internal/sync-log" && request.method === "POST") {
+      const secretHdr = request.headers.get("X-Sync-Secret") || "";
+      if (!env.SYNC_SECRET || !timingSafeEqualHex(secretHdr, env.SYNC_SECRET)) {
+        return jsonResp({ error: "Forbidden" }, 403, env, origin);
+      }
+      const rep = await request.json();
+      await kvPutJson(env, KV_SYNC_REPORT_KEY, rep);
+      if (rep.added > 0 || rep.removed > 0 || rep.errors > 0 || rep.mode === "full" || rep.sheets_changed) {
+        const summary = `${rep.mode || "fast"} +${rep.added || 0}/-${rep.removed || 0} total=${rep.total || 0} #${rep.last_scanned_id || "?"}${rep.errors ? ` err=${rep.errors}` : ""}`;
+        await appendLog(env, rep.errors ? "sync_warn" : "sync_ok", summary, rep.errors ? "warn" : "info");
+      }
+      return jsonResp({ ok: true }, 200, env, origin);
     }
 
     // All /api/* routes handle Telegram WebApp initData (public client read + admin-only writes)

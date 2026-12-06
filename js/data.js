@@ -219,10 +219,37 @@ export function getSourceCounts() {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]);
 }
 
+export function getListingDisplayId(item) {
+  if (!item) return "";
+  const uid = String(item.uid || "").trim();
+  if (uid.startsWith("j_") && item.id) return `#${item.id}`;
+  if (uid) return `#${uid}`;
+  return item.id ? `#${item.id}` : "";
+}
+
+export function extractIdSearchToken(query) {
+  const raw = String(query || "").trim();
+  if (!raw) return "";
+  const mLink = raw.match(/(?:t\.me\/[^/\s]+\/|startapp=)([a-z0-9_-]+)/i);
+  if (mLink) return mLink[1].toLowerCase();
+  const clean = raw.replace(/^#/, "").trim().toLowerCase();
+  if (/^(?:j_\d{1,8}|gs_[a-z0-9_-]+|\d{1,8})$/.test(clean)) return clean;
+  return "";
+}
+
 export function getFilteredListings(mapBounds = null) {
   const q = state.search.trim().toLowerCase();
+  const idToken = extractIdSearchToken(q);
 
   const res = mergedListings.filter((x) => {
+    if (idToken) {
+      const xUid = String(x.uid || "").toLowerCase();
+      const xId = x.id ? String(x.id).toLowerCase() : "";
+      if (xUid === idToken || xId === idToken || xUid === `j_${idToken}`) {
+        return true;
+      }
+    }
+
     if (state.favOnly && !favs.has(x.uid)) return false;
 
     if (state.statusFilter === "available") {
@@ -254,6 +281,9 @@ export function getFilteredListings(mapBounds = null) {
 
     if (q) {
       const hay = [
+        x.uid,
+        x.id ? String(x.id) : "",
+        getListingDisplayId(x),
         x.location,
         x.district,
         x.text,
@@ -261,6 +291,7 @@ export function getFilteredListings(mapBounds = null) {
         x.source,
         x.agent_note,
         x.contact,
+        x.tg_url,
         ...(x.features || []),
       ]
         .filter(Boolean)

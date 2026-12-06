@@ -10,6 +10,7 @@ import {
   formatFullPriceVnd,
   formatPriceVnd,
   getListingByUid,
+  getListingDisplayId,
   refreshListingFromEdits,
 } from "./data.js";
 import { hapticImpact, hapticNotification, openTelegramUrl, setBackButton } from "./telegram.js";
@@ -244,7 +245,8 @@ function renderDetailContent(item) {
 
   const titleEl = document.getElementById("modalTitle");
   if (titleEl) {
-    titleEl.textContent = `${getRoomLabel(item.room_type)} · ${formatPriceVnd(item)} VND — ${item.location}`;
+    const idPrefix = getListingDisplayId(item);
+    titleEl.textContent = `${idPrefix ? `${idPrefix} · ` : ""}${getRoomLabel(item.room_type)} · ${formatPriceVnd(item)} VND — ${item.location}`;
   }
 
   const tgLink = document.getElementById("modalTgLink");
@@ -455,7 +457,8 @@ function renderLightbox() {
   if (!item?.media?.length) return;
   const m = item.media[idx];
 
-  document.getElementById("lbTitle").textContent = `${getRoomLabel(item.room_type)} · ${formatPriceVnd(item)} VND — ${item.location}`;
+  const idTag = getListingDisplayId(item);
+  document.getElementById("lbTitle").textContent = `${idTag ? `${idTag} · ` : ""}${getRoomLabel(item.room_type)} · ${formatPriceVnd(item)} VND — ${item.location}`;
   document.getElementById("lbCounter").textContent = `${idx + 1} / ${item.media.length}`;
   const lbFavBtn = document.getElementById("lbFavBtn");
   if (lbFavBtn) {
