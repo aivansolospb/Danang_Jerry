@@ -276,7 +276,7 @@ export const TRANSLATIONS = {
     guideAdminCmdsTitle: "⌨️ Bot Commands",
     guideAdminCmdsItems: [
       "/start — open the catalog, /stats — client analytics report, /logs — sync status and recent events, /help — open this guide, /cancel — cancel date entry.",
-      "Owner only: /admins — view team list and remove access, /del_admin <ID or @username>.",
+      "Owner only: /admins — view team list and remove access, /del_admin <ID or @username>, /group_button — post map button to the group.",
     ],
   },
 
@@ -553,7 +553,7 @@ export const TRANSLATIONS = {
     guideAdminCmdsTitle: "⌨️ Lệnh bot",
     guideAdminCmdsItems: [
       "/start — mở danh mục, /stats — xem thống kê truy cập, /logs — xem trạng thái đồng bộ & nhật ký, /help — mở hướng dẫn, /cancel — hủy nhập ngày.",
-      "Chỉ dành cho chủ sở hữu: /admins — quản lý đội ngũ, /del_admin <ID hoặc @username>.",
+      "Chỉ dành cho chủ sở hữu: /admins — quản lý đội ngũ, /del_admin <ID hoặc @username>, /group_button — đăng bài kèm nút mở bản đồ vào nhóm.",
     ],
   },
 
@@ -830,7 +830,7 @@ export const TRANSLATIONS = {
     guideAdminCmdsTitle: "⌨️ Команды бота",
     guideAdminCmdsItems: [
       "/start — открыть каталог, /stats — статистика посещаемости, /logs — состояние обновления базы и последние события, /help — это руководство, /cancel — отмена ввода даты.",
-      "Команды владельца: /admins — список команды и отзыв доступа, /del_admin <ID или @username>.",
+      "Команды владельца: /admins — список команды и отзыв доступа, /del_admin <ID или @username>, /group_button — опубликовать в группе пост с кнопкой карты.",
     ],
   },
 };

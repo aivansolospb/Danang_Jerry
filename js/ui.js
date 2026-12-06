@@ -1,12 +1,12 @@
 // UI rendering: Realtor cards, swipeable photo carousel, status badges, contact bar, mobile bottom sheet, toast
 
-import { CONFIG, FEATURE_DEFS } from "./config.js?v=20261206l";
-import { getRoomLabel, t } from "./i18n.js?v=20261206l";
-import { favs, getClientNote, getEditedCount, isAdminMode, state } from "./state.js?v=20261206l";
-import { daysUntilDate, formatPriceVnd, getListingDisplayId, isFreeingSoon, updateListingMedia } from "./data.js?v=20261206l";
-import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206l";
-import { hapticImpact, hapticNotification, openTelegramUrl } from "./telegram.js?v=20261206l";
-import { trackListingLead } from "./analytics.js?v=20261206l";
+import { CONFIG, FEATURE_DEFS } from "./config.js?v=20261206m";
+import { getRoomLabel, t } from "./i18n.js?v=20261206m";
+import { favs, getClientNote, getEditedCount, isAdminMode, state } from "./state.js?v=20261206m";
+import { daysUntilDate, formatPriceVnd, getListingDisplayId, isFreeingSoon, updateListingMedia } from "./data.js?v=20261206m";
+import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206m";
+import { hapticImpact, hapticNotification, openTelegramUrl } from "./telegram.js?v=20261206m";
+import { trackListingLead } from "./analytics.js?v=20261206m";
 
 export function buildJerryContactUrl(item) {
   const appLink = CONFIG.botUsername && item?.uid

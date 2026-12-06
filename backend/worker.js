@@ -724,17 +724,17 @@ function buildHelpText(lang, allowed, isOwner) {
         "\n\n🛠 Admin Guide\n" +
         "• Forward a client message/post or send a number (e.g. 9433) here — the bot sends buttons (+2w, +1m, +3m, +6m, Custom date like 15.01.2027, Open in App).\n" +
         "• Commands: /stats (usage analytics), /logs (sync status & events), /cancel (abort date input)" +
-        (isOwner ? ", /admins, /del_admin @username." : "."),
+        (isOwner ? ", /admins, /del_admin @username, /group_button." : "."),
       vi:
         "\n\n🛠 Hướng dẫn quản trị\n" +
         "• Chuyển tiếp tin nhắn/bài đăng hoặc gửi số ID (vd: 9433) vào đây để đổi trạng thái ngay bằng nút (+2w, +1m, +3m, +6m, Ngày khác 15.01.2027).\n" +
         "• Lệnh: /stats (thống kê truy cập), /logs (trạng thái đồng bộ & nhật ký), /cancel (hủy nhập ngày)" +
-        (isOwner ? ", /admins, /del_admin @username." : "."),
+        (isOwner ? ", /admins, /del_admin @username, /group_button." : "."),
       ru:
         "\n\n🛠 Руководство администратора\n" +
         "• Перешлите сюда сообщение клиента/пост из группы или просто напишите номер (напр. 9433) — бот пришлёт кнопки (+2 нед, +1/+3/+6 мес, Своя дата 15.01.2027, Открыть в карте).\n" +
         "• Команды: /stats (статистика посещаемости), /logs (состояние автосинка и события), /cancel (отмена ввода даты)" +
-        (isOwner ? ", /admins, /del_admin @ник." : "."),
+        (isOwner ? ", /admins, /del_admin @ник, /group_button." : "."),
     };
     out += adminHelp[lang] || adminHelp.en;
   }
@@ -1266,6 +1266,71 @@ async function handleTelegramWebhook(request, env) {
     return new Response("ok");
   }
 
+  if (text.startsWith("/group_button")) {
+    if (!isOwner) {
+      await tgApi(env.BOT_TOKEN, "sendMessage", { chat_id: user.id, text: bt(userLang, "ownerOnly") });
+      return new Response("ok");
+    }
+    const argParts = text.trim().split(/\s+/);
+    const shortArg = argParts[1] && /^[a-zA-Z0-9_]{2,32}$/.test(argParts[1]) ? argParts[1] : "";
+    let botUsername = String(env.BOT_USERNAME || "").replace(/^@/, "");
+    if (!botUsername) {
+      try {
+        const me = await tgApi(env.BOT_TOKEN, "getMe", {});
+        if (me?.ok && me.result?.username) botUsername = me.result.username;
+      } catch {}
+    }
+    if (!botUsername) botUsername = "DaNangJerry_bot";
+
+    const miniAppUrl = shortArg
+      ? `https://t.me/${botUsername}/${shortArg}`
+      : `https://t.me/${botUsername}?startapp=map`;
+
+    const groupMeta = await kvGetJson(env, KV_GROUP_SYNC_KEY, {});
+    const slug = String(env.SOURCE_CHAT_USERNAME || "JerryapartmentinDANANG").replace(/^@/, "");
+    const targetChat = env.SOURCE_CHAT_ID || groupMeta?.chat_id || (slug ? `@${slug}` : "");
+    if (!targetChat) {
+      await tgApi(env.BOT_TOKEN, "sendMessage", {
+        chat_id: user.id,
+        text: "⚠️ Не задан SOURCE_CHAT_ID или SOURCE_CHAT_USERNAME группы.",
+      });
+      return new Response("ok");
+    }
+
+    const postText =
+      "🏠 Interactive Map of Available Apartments in Da Nang\n" +
+      "🏠 Интерактивная карта свободных квартир в Дананге\n\n" +
+      "📍 Filter by district, budget, distance to the beach & real availability\n" +
+      "📍 Фильтры по району, бюджету, расстоянию до пляжа и актуальности\n\n" +
+      "👇 Tap the button below to open the catalog in Telegram:";
+
+    const pubResp = await tgApi(env.BOT_TOKEN, "sendMessage", {
+      chat_id: targetChat,
+      text: postText,
+      reply_markup: {
+        inline_keyboard: [[{ text: "🗺 Open Map / Открыть карту", url: miniAppUrl }]],
+      },
+    });
+
+    if (pubResp?.ok) {
+      await tgApi(env.BOT_TOKEN, "sendMessage", {
+        chat_id: user.id,
+        text:
+          `✅ Пост с кнопкой опубликован в группе (${slug ? `@${slug}` : targetChat}).\n` +
+          `Джерри осталось нажать на сообщение → Закрепить (Pin).\n\n` +
+          `🔗 Кнопка ведёт на: ${miniAppUrl}`,
+      });
+    } else {
+      await tgApi(env.BOT_TOKEN, "sendMessage", {
+        chat_id: user.id,
+        text:
+          `⚠️ Не удалось отправить пост в группу: ${pubResp?.description || "Telegram error"}\n\n` +
+          `Убедитесь, что @${botUsername} добавлен в администраторы группы с правом отправки сообщений, и повторите /group_button.`,
+      });
+    }
+    return new Response("ok");
+  }
+
   if (text.startsWith("/cancel")) {
     await env.DANANG_CRM_KV.delete(`${KV_BOT_PROMPT_PREFIX}${user.id}`);
     await tgApi(env.BOT_TOKEN, "sendMessage", {
@@ -1276,7 +1341,7 @@ async function handleTelegramWebhook(request, env) {
   }
 
   // Handle pending custom date input or forwarded message / listing ID from authorized admin
-  if (allowed && !text.startsWith("/start") && !text.startsWith("/help") && !text.startsWith("/stats") && !text.startsWith("/logs") && !text.startsWith("/admins") && !text.startsWith("/del_admin") && !text.startsWith("/remove_admin") && !text.startsWith("/admin_request") && !text.startsWith("/request")) {
+  if (allowed && !text.startsWith("/start") && !text.startsWith("/help") && !text.startsWith("/stats") && !text.startsWith("/logs") && !text.startsWith("/group_button") && !text.startsWith("/admins") && !text.startsWith("/del_admin") && !text.startsWith("/remove_admin") && !text.startsWith("/admin_request") && !text.startsWith("/request")) {
     const promptKey = `${KV_BOT_PROMPT_PREFIX}${user.id}`;
     const pendingPrompt = await kvGetJson(env, promptKey, null);
     if (pendingPrompt?.uid && pendingPrompt.expires_at > Date.now()) {
