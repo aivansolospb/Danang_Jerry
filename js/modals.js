@@ -1,8 +1,8 @@
 // Modals: Detail Modal, Status & Dates Manager, Mobile Filters Bottom Sheet, Lightbox Gallery
 
-import { CONFIG, FEATURE_DEFS } from "./config.js?v=20261206k";
-import { getRoomLabel, t } from "./i18n.js?v=20261206k";
-import { favs, getClientNote, isAdminMode, setClientNote, setListingEdit, state, toggleFavorite } from "./state.js?v=20261206k";
+import { CONFIG, FEATURE_DEFS } from "./config.js?v=20261206l";
+import { getRoomLabel, t } from "./i18n.js?v=20261206l";
+import { favs, getClientNote, isAdminMode, setClientNote, setListingEdit, state, toggleFavorite } from "./state.js?v=20261206l";
 import {
   addDaysIso,
   addMonthsIso,
@@ -13,10 +13,10 @@ import {
   getListingDisplayId,
   refreshListingFromEdits,
   updateListingMedia,
-} from "./data.js?v=20261206k";
-import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206k";
-import { hapticImpact, hapticNotification, setBackButton } from "./telegram.js?v=20261206k";
-import { trackListingView } from "./analytics.js?v=20261206k";
+} from "./data.js?v=20261206l";
+import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206l";
+import { hapticImpact, hapticNotification, setBackButton } from "./telegram.js?v=20261206l";
+import { trackListingView } from "./analytics.js?v=20261206l";
 import {
   buildCarouselHtml,
   buildContactBarHtml,
@@ -32,7 +32,7 @@ import {
   showToast,
   updateFavButtonEl,
   wireCarousel,
-} from "./ui.js?v=20261206k";
+} from "./ui.js?v=20261206l";
 
 const filtersDialog = document.getElementById("filtersDialog");
 const statusDialog = document.getElementById("statusDialog");

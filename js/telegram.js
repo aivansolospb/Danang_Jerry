@@ -67,10 +67,6 @@ export function initTelegram(onThemeChange) {
   try {
     tg.ready();
     tg.expand?.();
-    const plat = String(tg.platform || "").toLowerCase();
-    if ((plat === "tdesktop" || plat === "macos") && typeof tg.requestFullscreen === "function") {
-      tg.requestFullscreen();
-    }
     tg.disableVerticalSwipes?.();
     applyTelegramThemeParams(tg);
     syncViewportHeight(tg);

@@ -221,7 +221,7 @@ export const TRANSLATIONS = {
     guideTabAdmin: "🛠 Admin Guide",
     guideUserMapTitle: "🗺 Map & Screen Size",
     guideUserMapItems: [
-      "On computer, the app tries to open full-screen. If it opens in a narrow window, just grab its border with your mouse and stretch it wider.",
+      "On computer, you can move the app window and grab its border with your mouse to stretch it wider (the map and list appear side by side).",
       "On desktop, switch between Split (Map + List), Map only, or Grid at the top. On mobile, switch between List and Map.",
     ],
     guideUserColorsTitle: "🎨 What Pin Colors Mean",
@@ -498,7 +498,7 @@ export const TRANSLATIONS = {
     guideTabAdmin: "🛠 Hướng dẫn quản trị",
     guideUserMapTitle: "🗺 Bản đồ & Kích thước cửa sổ",
     guideUserMapItems: [
-      "Trên máy tính, ứng dụng tự mở toàn màn hình. Nếu cửa sổ vẫn nhỏ, hãy kéo viền cửa sổ ra cho rộng hơn.",
+      "Trên máy tính, bạn có thể di chuyển cửa sổ ứng dụng và kéo viền cửa sổ ra cho rộng hơn để xem bản đồ và danh sách cạnh nhau.",
       "Trên máy tính, đổi bố cục ở thanh trên (Chia đôi / Bản đồ / Lưới). Trên điện thoại, chuyển giữa Danh sách và Bản đồ.",
     ],
     guideUserColorsTitle: "🎨 Ý nghĩa màu ghim",
@@ -775,7 +775,7 @@ export const TRANSLATIONS = {
     guideTabAdmin: "🛠 Администрирование",
     guideUserMapTitle: "🗺 Карта и размер окна",
     guideUserMapItems: [
-      "На компьютере приложение старается открыться на весь экран. Если оно открылось в узком окне, потяните мышкой за край окна и растяните его — появятся карта и список рядом.",
+      "На компьютере окно приложения можно свободно передвигать и растягивать мышкой за край — когда окно шире, карта и список открываются рядом.",
       "На ПК вверху можно выбрать вид: Карта + Список, Карта или Сетка. На телефоне — переключатель Список / Карта.",
     ],
     guideUserColorsTitle: "🎨 Что означают цвета меток",

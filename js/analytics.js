@@ -1,8 +1,8 @@
 // Lightweight session & listing engagement tracker (backed by Worker D1 /api/track)
 
-import { CONFIG } from "./config.js?v=20261206k";
-import { getLang } from "./i18n.js?v=20261206k";
-import { getInitData } from "./telegram.js?v=20261206k";
+import { CONFIG } from "./config.js?v=20261206l";
+import { getLang } from "./i18n.js?v=20261206l";
+import { getInitData } from "./telegram.js?v=20261206l";
 
 const ANON_STORAGE_KEY = "dn_anon_id";
 const HEARTBEAT_MS = 45000;
