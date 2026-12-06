@@ -739,7 +739,24 @@ def worker_push_listings(worker_url: str, sync_secret: str, listings: list[dict]
         raise SystemExit(f"Worker push failed: HTTP {e.code} -> {err_body}")
 
 
-def incremental_sync(worker_url: str = "", sync_secret: str = "") -> None:
+FULL_AUDIT_INTERVAL_SEC = 23 * 3600  # Full audit of existing posts (deletions/edits/media) once per day
+
+
+def _parse_iso_ts(val: str | None) -> float:
+    if not val:
+        return 0.0
+    try:
+        return datetime.fromisoformat(str(val).replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return 0.0
+
+
+def incremental_sync(
+    worker_url: str = "",
+    sync_secret: str = "",
+    force_full: bool = False,
+    force_fast: bool = False,
+) -> None:
     listings = None
     if worker_url and sync_secret:
         try:
@@ -753,42 +770,62 @@ def incremental_sync(worker_url: str = "", sync_secret: str = "") -> None:
     geocache = load_json(GEOCACHE_PATH, {"maps": {}, "streets": {}})
     sync_state = load_json(STATE_PATH, {})
     last_scanned_id = sync_state.get("last_scanned_id") or max((x["id"] for x in listings), default=0)
+    last_full_audit_ts = _parse_iso_ts(sync_state.get("last_full_audit_at"))
+    now_ts = datetime.now(timezone.utc).timestamp()
+    if force_full:
+        do_full_audit = True
+    elif force_fast:
+        do_full_audit = False
+    else:
+        do_full_audit = (now_ts - last_full_audit_ts) >= FULL_AUDIT_INTERVAL_SEC
 
-    print(f"Starting incremental sync: {len(listings)} existing listings, last_scanned_id={last_scanned_id}")
-
-    # 1. Check existing listings (detect deletions + edits + refresh media)
-    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as ex:
-        existing_embeds = dict(ex.map(lambda x: (x["id"], fetch_embed(x["id"])), listings))
-
-    empty_count = sum(1 for e in existing_embeds.values() if e["status"] == "empty")
-    error_count = sum(1 for e in existing_embeds.values() if e["status"] == "error")
-    allow_delete = len(listings) > 0 and (empty_count / len(listings)) < 0.30
-    if not allow_delete and empty_count > 0:
-        print(f"WARNING: {empty_count}/{len(listings)} returned empty; skipping deletion safeguard.")
+    print(
+        f"Starting {'full' if do_full_audit else 'fast'} sync: "
+        f"{len(listings)} existing listings, last_scanned_id={last_scanned_id}"
+    )
 
     kept = []
     removed = 0
-    for item in listings:
-        emb = existing_embeds.get(item["id"])
-        if not emb or emb["status"] == "error":
-            kept.append(item)
-            continue
-        if emb["status"] == "empty":
-            if allow_delete:
-                removed += 1
-                continue
-            kept.append(item)
-            continue
+    error_count = 0
+    changed_existing = False
 
-        # Update media & re-parse if text changed
-        txt = emb["text"] or item.get("text", "")
-        media = emb["media"] if emb.get("media") else item.get("media", [])
-        if emb["text"] and emb["text"] != item.get("text"):
-            updated = build_listing_record(item["id"], emb["date"] or item["date"], txt, media, geocache, item)
-            kept.append(updated)
-        else:
-            item["media"] = media
-            kept.append(item)
+    if do_full_audit:
+        # 1. Check existing listings (detect deletions + edits + refresh media)
+        with ThreadPoolExecutor(max_workers=MAX_WORKERS) as ex:
+            existing_embeds = dict(ex.map(lambda x: (x["id"], fetch_embed(x["id"])), listings))
+
+        empty_count = sum(1 for e in existing_embeds.values() if e["status"] == "empty")
+        error_count = sum(1 for e in existing_embeds.values() if e["status"] == "error")
+        allow_delete = len(listings) > 0 and (empty_count / len(listings)) < 0.30
+        if not allow_delete and empty_count > 0:
+            print(f"WARNING: {empty_count}/{len(listings)} returned empty; skipping deletion safeguard.")
+
+        for item in listings:
+            emb = existing_embeds.get(item["id"])
+            if not emb or emb["status"] == "error":
+                kept.append(item)
+                continue
+            if emb["status"] == "empty":
+                if allow_delete:
+                    removed += 1
+                    continue
+                kept.append(item)
+                continue
+
+            # Update media & re-parse if text changed
+            txt = emb["text"] or item.get("text", "")
+            media = emb["media"] if emb.get("media") else item.get("media", [])
+            if media != item.get("media", []):
+                changed_existing = True
+            if emb["text"] and emb["text"] != item.get("text"):
+                updated = build_listing_record(item["id"], emb["date"] or item["date"], txt, media, geocache, item)
+                kept.append(updated)
+                changed_existing = True
+            else:
+                item["media"] = media
+                kept.append(item)
+    else:
+        kept = list(listings)
 
     # 2. Scan forward for new posts after last_scanned_id
     new_items = []
@@ -819,17 +856,35 @@ def incremental_sync(worker_url: str = "", sync_secret: str = "") -> None:
             # On transient network error, do not advance empty_streak aggressively
         cur_id += 12
 
-    combined = deduplicate_listings([*new_items, *kept])
-    if worker_url and sync_secret:
-        worker_push_listings(worker_url, sync_secret, combined)
-    else:
-        save_json(LISTINGS_PATH, combined)
-    save_json(GEOCACHE_PATH, geocache)
-    save_json(STATE_PATH, {
+    has_listing_changes = bool(new_items) or removed > 0 or changed_existing
+    has_cursor_advance = highest_seen_id > last_scanned_id
+
+    if not has_listing_changes and not has_cursor_advance and not do_full_audit:
+        print(f"No new posts (last_scanned_id={last_scanned_id}). Skipped KV push & state write.")
+        return
+
+    combined = deduplicate_listings([*new_items, *kept]) if has_listing_changes else listings
+    if has_listing_changes:
+        if worker_url and sync_secret:
+            worker_push_listings(worker_url, sync_secret, combined)
+        else:
+            save_json(LISTINGS_PATH, combined)
+        save_json(GEOCACHE_PATH, geocache)
+    elif not (worker_url and sync_secret):
+        save_json(GEOCACHE_PATH, geocache)
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    next_state = {
         "last_scanned_id": highest_seen_id,
-        "updated_at": datetime.now(timezone.utc).isoformat(),
-    })
-    print(f"Sync complete: +{len(new_items)} raw new, -{removed} deleted -> {len(combined)} unique listings (last_scanned_id={highest_seen_id}, errors={error_count})")
+        "updated_at": now_iso if (has_listing_changes or has_cursor_advance) else sync_state.get("updated_at", now_iso),
+        "last_full_audit_at": now_iso if do_full_audit else sync_state.get("last_full_audit_at", ""),
+    }
+    save_json(STATE_PATH, next_state)
+    print(
+        f"Sync complete ({'full' if do_full_audit else 'fast'}): "
+        f"+{len(new_items)} raw new, -{removed} deleted, changed={changed_existing} -> "
+        f"{len(combined)} unique listings (last_scanned_id={highest_seen_id}, errors={error_count})"
+    )
 
 
 def main() -> None:
@@ -837,6 +892,8 @@ def main() -> None:
     parser.add_argument("--seed-export", help="Path to Telegram Desktop result.json export to seed database")
     parser.add_argument("--worker-url", default=os.environ.get("SYNC_WORKER_URL", ""), help="Cloudflare Worker base URL")
     parser.add_argument("--push-only", action="store_true", help="Upload local data/listings.json directly to Worker KV")
+    parser.add_argument("--full", action="store_true", help="Force full audit of existing listings")
+    parser.add_argument("--fast", action="store_true", help="Only scan new posts after last_scanned_id")
     args = parser.parse_args()
 
     sync_secret = os.environ.get("SYNC_SECRET", "")
@@ -851,7 +908,7 @@ def main() -> None:
     if args.seed_export:
         seed_from_export(args.seed_export)
     else:
-        incremental_sync(args.worker_url, sync_secret)
+        incremental_sync(args.worker_url, sync_secret, force_full=args.full, force_fast=args.fast)
 
 
 if __name__ == "__main__":
