@@ -1,8 +1,8 @@
 // Modals: Detail Modal, Status & Dates Manager, Mobile Filters Bottom Sheet, Lightbox Gallery
 
-import { CONFIG, FEATURE_DEFS } from "./config.js?v=20261206i";
-import { getRoomLabel, t } from "./i18n.js?v=20261206i";
-import { favs, getClientNote, isAdminMode, setClientNote, setListingEdit, state, toggleFavorite } from "./state.js?v=20261206i";
+import { CONFIG, FEATURE_DEFS } from "./config.js?v=20261206j";
+import { getRoomLabel, t } from "./i18n.js?v=20261206j";
+import { favs, getClientNote, isAdminMode, setClientNote, setListingEdit, state, toggleFavorite } from "./state.js?v=20261206j";
 import {
   addDaysIso,
   addMonthsIso,
@@ -13,9 +13,9 @@ import {
   getListingDisplayId,
   refreshListingFromEdits,
   updateListingMedia,
-} from "./data.js?v=20261206i";
-import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206i";
-import { hapticImpact, hapticNotification, openTelegramUrl, setBackButton } from "./telegram.js?v=20261206i";
+} from "./data.js?v=20261206j";
+import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206j";
+import { hapticImpact, hapticNotification, openTelegramUrl, setBackButton } from "./telegram.js?v=20261206j";
 import {
   buildCarouselHtml,
   buildContactBarHtml,
@@ -30,7 +30,7 @@ import {
   showToast,
   updateFavButtonEl,
   wireCarousel,
-} from "./ui.js?v=20261206i";
+} from "./ui.js?v=20261206j";
 
 const filtersDialog = document.getElementById("filtersDialog");
 const statusDialog = document.getElementById("statusDialog");
@@ -764,7 +764,16 @@ function renderGuideSectionsHtml(blocks) {
   return `<div class="guide-sections">${blocks
     .map((b) => {
       if (Array.isArray(b.items)) {
-        return `<div class="guide-block"><h3>${escapeHtml(b.title)}</h3><ul>${b.items.map((li) => `<li>${escapeHtml(li)}</li>`).join("")}</ul></div>`;
+        const isDotList = b.items.some((it) => it && typeof it === "object" && it.dot);
+        const lis = b.items
+          .map((li) => {
+            if (li && typeof li === "object" && li.dot) {
+              return `<li class="guide-color-row"><span class="guide-color-dot" style="background:${escapeHtml(li.dot)}"></span><span>${escapeHtml(li.text)}</span></li>`;
+            }
+            return `<li>${escapeHtml(li)}</li>`;
+          })
+          .join("");
+        return `<div class="guide-block"><h3>${escapeHtml(b.title)}</h3><ul class="${isDotList ? "guide-color-list" : ""}">${lis}</ul></div>`;
       }
       return `<div class="guide-block"><h3>${escapeHtml(b.title)}</h3><p>${escapeHtml(b.text)}</p></div>`;
     })
@@ -796,14 +805,20 @@ export function renderGuideContent() {
 
   const userBlocks = [
     { title: t("guideUserMapTitle"), items: t("guideUserMapItems") },
+    { title: t("guideUserColorsTitle"), items: t("guideUserColorsItems") },
+    { title: t("guideUserStackTitle"), items: t("guideUserStackItems") },
     { title: t("guideUserSearchTitle"), items: t("guideUserSearchItems") },
     { title: t("guideUserSaveTitle"), items: t("guideUserSaveItems") },
     { title: t("guideUserAdminCapabilitiesTitle"), text: t("guideUserAdminCapabilitiesText") },
   ];
 
   const adminBlocks = [
-    { title: t("guideAdminManageTitle"), items: t("guideAdminManageItems") },
+    { title: t("guideAdminRoleTitle"), items: t("guideAdminRoleItems") },
+    { title: t("guideAdminStatusTitle"), items: t("guideAdminStatusItems") },
+    { title: t("guideAdminEditTitle"), items: t("guideAdminEditItems") },
+    { title: t("guideAdminSearchTitle"), items: t("guideAdminSearchItems") },
     { title: t("guideAdminBotTitle"), items: t("guideAdminBotItems") },
+    { title: t("guideAdminCmdsTitle"), items: t("guideAdminCmdsItems") },
   ];
 
   const activeBlocks = admin && currentGuideTab === "admin" ? adminBlocks : userBlocks;

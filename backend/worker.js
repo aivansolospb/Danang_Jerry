@@ -439,41 +439,48 @@ function buildHelpText(lang, allowed, isOwner) {
   const userHelp = {
     en:
       "📖 User Guide\n\n" +
-      "• Open the map via /start to browse available apartments and houses in Da Nang.\n" +
-      "• Filter by availability, budget, room type, beach distance, lease term, or search by street/district/ID (e.g. #9433).\n" +
-      "• Save favorites ❤️, keep personal notes, and tap Message to contact the manager with the listing ID attached.\n\n" +
-      "⚙️ Admin capabilities: the app also supports a private admin mode for managing occupancy and release dates, hiding rented units until lease end, viewing landlord contacts, team notes, editing amenities/area, automatic listing collection, and quick status updates via the bot.",
+      "• Open the map via /start. On mobile switch List/Map at the top; on a computer stretch the window edge to unlock wide views.\n" +
+      "• Colors: 🔵 1BR · 🟣 2–3BR / Duplex / Penthouse · 🟢 House / Villa · ⚫ Studio. Dot next to price: 🟢 free now, 🟡 until date, 🔴 rented / freeing soon.\n" +
+      "• If a building has several units, tap any price in the stack or '+' at the bottom.\n" +
+      "• Use Filters (availability, type, price, beach distance, term) or Search by street/district/ID (like 9433).\n" +
+      "• Tap ❤️ to save favorites, write private notes inside a card, and tap Message to send the manager a pre-filled link to that unit.\n\n" +
+      "⚙️ Admin capabilities: managers can mark rented dates, auto-hide rented units until 14 days before move-out, see landlord phones & team notes, edit area/amenities, auto-collect new posts, and update statuses via the bot.",
     vi:
       "📖 Hướng dẫn sử dụng\n\n" +
-      "• Mở bản đồ qua /start để xem các căn hộ & nhà đang cho thuê tại Đà Nẵng.\n" +
-      "• Lọc theo trạng thái, giá thuê, loại phòng, khoảng cách tới biển, thời hạn hoặc tìm theo đường/quận/mã ID (vd: #9433).\n" +
-      "• Lưu ❤️ yêu thích, ghi chú cá nhân và bấm Nhắn tin để liên hệ quản lý kèm sẵn mã căn hộ.\n\n" +
-      "⚙️ Tính năng quản trị: ứng dụng có chế độ quản trị riêng để theo dõi ngày hết hạn thuê, tự ẩn căn đã thuê, xem liên hệ chủ nhà, ghi chú nội bộ, chỉnh sửa thông tin, tự động thu thập tin đăng và đổi trạng thái nhanh qua bot.",
+      "• Mở bản đồ qua /start. Trên điện thoại đổi Danh sách/Bản đồ ở trên; trên máy tính kéo rộng cửa sổ để xem chia đôi.\n" +
+      "• Màu sắc: 🔵 1PN · 🟣 2–3PN / Duplex / Penthouse · 🟢 Nhà / Villa · ⚫ Studio. Chấm cạnh giá: 🟢 trống, 🟡 trống đến ngày, 🔴 sắp trống.\n" +
+      "• Tòa nhà có nhiều căn sẽ xếp thành cột giá — bấm vào giá hoặc nút '+' ở cuối cột.\n" +
+      "• Dùng Bộ lọc (trạng thái, loại, giá, gần biển, thời hạn) hoặc Tìm kiếm theo đường/quận/ID (vd: 9433).\n" +
+      "• Bấm ❤️ để lưu, viết ghi chú riêng trong thẻ và bấm Nhắn tin để gửi sẵn link mở căn hộ cho quản lý.\n\n" +
+      "⚙️ Tính năng quản trị: quản lý đánh dấu ngày hết hạn, tự ẩn căn đã thuê trước 14 ngày hết hạn, xem SĐT chủ nhà & ghi chú nội bộ, sửa diện tích/tiện ích, tự thu thập tin mới và đổi trạng thái qua bot.",
     ru:
       "📖 Руководство по использованию\n\n" +
-      "• Откройте карту через /start для просмотра актуальных квартир и вилл в Дананге.\n" +
-      "• Используйте фильтры по актуальности, бюджету, типу жилья, расстоянию до моря и сроку, либо поиск по улице, району и ID (напр. #9433).\n" +
-      "• Сохраняйте варианты в ❤️ избранное, ведите личные заметки и нажимайте «Написать» — в сообщение менеджеру сразу подставится ID квартиры.\n\n" +
-      "⚙️ Возможности для администраторов: в приложении также предусмотрен закрытый режим администратора для учёта занятости и дат освобождения, автоматического скрытия сданных объектов, доступа к контактам собственников, внутренних заметок, редактирования параметров, автосбора объявлений и быстрого управления статусами через бота.",
+      "• Откройте карту через /start. На телефоне вверху есть Список/Карта, а на компьютере окно можно растянуть мышкой за край для широкого вида.\n" +
+      "• Цвета ценников: 🔵 1 спальня · 🟣 2–3 спальни / Дуплекс / Пентхаус · 🟢 Дом / Вилла · ⚫ Студия.\n" +
+      "• Точка слева от цены: 🟢 свободно сейчас · 🟡 свободно до даты · 🔴 занято, но скоро освободится.\n" +
+      "• Если в доме несколько квартир, цены идут столбиком — нажмите на нужную цену или кнопку '+' внизу.\n" +
+      "• В «Фильтрах» выберите актуальность, бюджет, тип и близость к морю; в «Поиске» можно искать по улице, району и номеру (например, 9433).\n" +
+      "• Нажмите ❤️ для избранного, пишите свои заметки внутри карточки (их видите только вы), а кнопка «Написать» сразу отправит менеджеру номер и ссылку на объект.\n\n" +
+      "⚙️ Возможности администратора: учёт дат освобождения, автоскрытие сданных объектов с возвратом за 14 дней до выезда, телефоны собственников, заметки команды, редактирование площади/удобств, автосбор постов и смена статуса через бота.",
   };
   let out = userHelp[lang] || userHelp.en;
   if (allowed) {
     const adminHelp = {
       en:
         "\n\n🛠 Admin Guide\n" +
-        "• Forward any client message/post or send a listing ID (e.g. 9433) to change its status or set a release date in one tap.\n" +
-        "• Commands: /logs (sync status & recent events), /cancel (cancel date input)" +
-        (isOwner ? ", /admins, /del_admin <ID/@username>." : "."),
+        "• Forward a client message/post or send a number (e.g. 9433) here — the bot sends buttons (+2w, +1m, +3m, +6m, Custom date like 15.01.2027, Open in App).\n" +
+        "• Commands: /logs (sync status & events), /cancel (abort date input)" +
+        (isOwner ? ", /admins, /del_admin @username." : "."),
       vi:
         "\n\n🛠 Hướng dẫn quản trị\n" +
-        "• Chuyển tiếp tin nhắn hoặc gửi ID (vd: 9433) cho bot để đổi trạng thái hoặc chọn ngày hết hạn.\n" +
+        "• Chuyển tiếp tin nhắn/bài đăng hoặc gửi số ID (vd: 9433) vào đây để đổi trạng thái ngay bằng nút (+2w, +1m, +3m, +6m, Ngày khác 15.01.2027).\n" +
         "• Lệnh: /logs (trạng thái đồng bộ & nhật ký), /cancel (hủy nhập ngày)" +
-        (isOwner ? ", /admins, /del_admin <ID/@username>." : "."),
+        (isOwner ? ", /admins, /del_admin @username." : "."),
       ru:
         "\n\n🛠 Руководство администратора\n" +
-        "• Перешлите боту сообщение клиента/пост или отправьте ID объекта (напр. 9433), чтобы в один клик сменить статус или дату освобождения.\n" +
-        "• Команды: /logs (состояние синхронизации и события), /cancel (отмена ввода даты)" +
-        (isOwner ? ", /admins, /del_admin <ID или @username>." : "."),
+        "• Перешлите сюда сообщение клиента/пост из группы или просто напишите номер (напр. 9433) — бот пришлёт кнопки (+2 нед, +1/+3/+6 мес, Своя дата 15.01.2027, Открыть в карте).\n" +
+        "• Команды: /logs (состояние автосинка и события), /cancel (отмена ввода даты)" +
+        (isOwner ? ", /admins, /del_admin @ник." : "."),
     };
     out += adminHelp[lang] || adminHelp.en;
   }
@@ -862,7 +869,6 @@ async function handleTelegramWebhook(request, env) {
       }
       delete pending[String(targetId)];
       await kvPutJson(env, KV_PENDING_KEY, pending);
-      await appendLog(env, "admin_rejected", formatUserLabel(reqUser));
 
       await tgApi(env.BOT_TOKEN, "editMessageText", {
         chat_id: cq.message.chat.id,
@@ -883,7 +889,6 @@ async function handleTelegramWebhook(request, env) {
       const reqUser = pending[String(targetId)] || { id: targetId };
       delete pending[String(targetId)];
       await kvPutJson(env, KV_PENDING_KEY, pending);
-      await appendLog(env, "admin_rejected", formatUserLabel(reqUser));
 
       await tgApi(env.BOT_TOKEN, "editMessageText", {
         chat_id: cq.message.chat.id,
@@ -1123,6 +1128,36 @@ async function handleTelegramWebhook(request, env) {
       text: bt(userLang, "requestSent"),
     });
     return new Response("ok");
+  }
+
+  // Support `/start <uid|id>` deep-link fallback if Main Mini App is not configured yet
+  const startMatch = text.match(/^\/start(?:@\S+)?\s+([^\s]+)/i);
+  if (startMatch && env.APP_URL) {
+    const startArg = startMatch[1].replace(/^#/, "").trim();
+    if (isSafeUid(startArg) || /^\d{1,8}$/.test(startArg)) {
+      const listings = await kvGetJson(env, KV_LISTINGS_KEY, []);
+      const found = findListingByCandidates(listings, [startArg]);
+      if (found) {
+        if (allowed) {
+          const crmState = await kvGetJson(env, KV_STATE_KEY, { edits: {}, favs: [] });
+          const card = buildBotListingCard(found, crmState.edits?.[found.uid], userLang, env);
+          await tgApi(env.BOT_TOKEN, "sendMessage", { chat_id: user.id, text: card.text, reply_markup: card.reply_markup });
+        } else {
+          const sep = env.APP_URL.includes("?") ? "&" : "?";
+          await tgApi(env.BOT_TOKEN, "sendMessage", {
+            chat_id: user.id,
+            text: `🏠 ${getListingShortId(found)} · ${found.room_type || ""} · ${found.price_m ? `${found.price_m}M VND` : ""}`,
+            reply_markup: {
+              inline_keyboard: [[{
+                text: bt(userLang, "openAppBtn"),
+                web_app: { url: `${env.APP_URL}${sep}id=${encodeURIComponent(found.uid)}` },
+              }]],
+            },
+          });
+        }
+        return new Response("ok");
+      }
+    }
   }
 
   // Everyone (admins & clients) gets the Mini App button on /start; Worker determines role automatically

@@ -4,6 +4,7 @@ export const CONFIG = {
   dataUrl: "./data/listings.json",
   // Set your Cloudflare Worker URL after `npx wrangler deploy` (e.g. "https://danang-crm-api.yourname.workers.dev")
   apiBaseUrl: "https://danang-crm-api.aivansolo-spb.workers.dev",
+  botUsername: "DaNangJerry_bot",
   jerryTelegram: "GaHy1708",
   jerryPhone: "84901949125",
   storageKey: "danang_crm_store_v1",

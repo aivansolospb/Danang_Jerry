@@ -591,8 +591,29 @@ dialog.guide-modal {
   margin: 0.1rem 0 0;
   padding-inline-start: 1.1rem;
   display: grid;
-  gap: 0.22rem;
+  gap: 0.28rem;
   font-size: 0.8rem;
-  line-height: 1.42;
+  line-height: 1.44;
   color: var(--muted);
+}
+
+.guide-color-list {
+  list-style: none;
+  padding-inline-start: 0 !important;
+  gap: 0.34rem !important;
+}
+
+.guide-color-row {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+}
+
+.guide-color-dot {
+  inline-size: 11px;
+  block-size: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
 }

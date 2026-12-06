@@ -1,20 +1,22 @@
 // UI rendering: Realtor cards, swipeable photo carousel, status badges, contact bar, mobile bottom sheet, toast
 
-import { CONFIG, FEATURE_DEFS } from "./config.js?v=20261206i";
-import { getRoomLabel, t } from "./i18n.js?v=20261206i";
-import { favs, getClientNote, getEditedCount, isAdminMode, state } from "./state.js?v=20261206i";
-import { daysUntilDate, formatPriceVnd, getListingDisplayId, isFreeingSoon, updateListingMedia } from "./data.js?v=20261206i";
-import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206i";
-import { hapticImpact, hapticNotification, openTelegramUrl } from "./telegram.js?v=20261206i";
+import { CONFIG, FEATURE_DEFS } from "./config.js?v=20261206j";
+import { getRoomLabel, t } from "./i18n.js?v=20261206j";
+import { favs, getClientNote, getEditedCount, isAdminMode, state } from "./state.js?v=20261206j";
+import { daysUntilDate, formatPriceVnd, getListingDisplayId, isFreeingSoon, updateListingMedia } from "./data.js?v=20261206j";
+import { isCloudEnabled, refreshListingMedia } from "./cloud.js?v=20261206j";
+import { hapticImpact, hapticNotification, openTelegramUrl } from "./telegram.js?v=20261206j";
 
 export function buildJerryContactUrl(item) {
-  const tg = item.tg_link || item.tg_url || "";
+  const appLink = CONFIG.botUsername && item?.uid
+    ? `https://t.me/${CONFIG.botUsername}?startapp=${encodeURIComponent(item.uid)}`
+    : (item.tg_link || item.tg_url || "");
   const msg = t("jerryGreeting", {
     id: getListingDisplayId(item),
     room: getRoomLabel(item.room_type),
     price: formatPriceVnd(item),
     location: item.location || "Da Nang",
-    tg,
+    tg: appLink,
   })
     .replace(/:\s*$/, "")
     .trim();
