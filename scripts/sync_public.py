@@ -31,8 +31,8 @@ if SCRIPT_DIR not in sys.path:
 
 from listing_parser import (  # noqa: E402
     GROUP_SLUG,
-    build_listing_from_source,
     build_listing_record,
+    build_listings_batch_from_sources,
     deduplicate_listings,
     is_listing_text,
     norm_street,
@@ -196,6 +196,7 @@ def _sync_google_sheets(
 
     prev_by_uid = {str(x.get("uid")): x for x in existing_gs}
     next_gs: list[dict] = []
+    to_parse: list[dict] = []
     changed = False
 
     for raw in raw_rows:
@@ -203,11 +204,19 @@ def _sync_google_sheets(
         prev = prev_by_uid.get(uid)
         if prev and prev.get("text") == raw.get("text") and prev.get("media") == raw.get("media"):
             next_gs.append(prev)
-            continue
-        rec = build_listing_from_source(raw, geocache, prev=prev, use_llm=use_llm)
-        if rec:
-            next_gs.append(rec)
-            changed = True
+        else:
+            to_parse.append(raw)
+
+    if to_parse:
+        parsed_rows = build_listings_batch_from_sources(
+            to_parse,
+            geocache=geocache,
+            prev_by_uid=prev_by_uid,
+            use_llm=use_llm,
+            batch_size=10,
+        )
+        next_gs.extend(parsed_rows)
+        changed = True
 
     if len(next_gs) != len(existing_gs) or {x.get("uid") for x in next_gs} != set(prev_by_uid.keys()):
         changed = True
@@ -309,51 +318,76 @@ def incremental_sync(
     else:
         kept_tg = list(tg_items)
 
-    # 2. Scan forward for new Telegram posts after last_scanned_id
+    # 2. Scan forward for new Telegram posts after last_scanned_id (batched through Groq)
     raw_new_tg, highest_seen_id = scan_new_telegram_posts(last_scanned_id, group_slug=GROUP_SLUG)
-    new_items: list[dict] = []
+    existing_tg_uids = {str(x.get("uid")) for x in kept_tg}
+    raw_new_sources = []
     for res in raw_new_tg:
         txt = res.get("text", "")
         if not is_listing_text(txt):
             continue
-        rec = build_listing_record(
-            res["id"],
-            res["date"] or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
-            txt,
-            res.get("media", []),
-            geocache,
-            use_llm=use_llm,
-        )
-        if rec:
-            new_items.append(rec)
+        mid = res["id"]
+        uid = f"j_{mid}"
+        if uid in existing_tg_uids:
+            continue
+        tg_url = f"https://t.me/{GROUP_SLUG}/{mid}"
+        raw_new_sources.append({
+            "uid": uid,
+            "id": mid,
+            "source": f"@{GROUP_SLUG}",
+            "source_url": tg_url,
+            "date": res["date"] or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+            "text": txt,
+            "media": res.get("media", []),
+        })
+    new_items = build_listings_batch_from_sources(
+        raw_new_sources,
+        geocache=geocache,
+        use_llm=use_llm,
+        batch_size=10,
+    )
 
     # 3. Optional incremental Groq backfill (--reparse-limit N) for older regex-parsed records
     reparsed = 0
     if use_llm and reparse_limit > 0:
         kept_tg.sort(key=lambda x: (x.get("date", ""), x.get("id", 0)), reverse=True)
-        upgraded: list[dict] = []
-        for item in kept_tg:
-            if reparsed < reparse_limit and item.get("parsed_by") != "groq" and item.get("text"):
-                up = build_listing_record(
-                    item["id"],
-                    item.get("date", ""),
-                    item["text"],
-                    item.get("media", []),
-                    geocache,
-                    prev=item,
-                    use_llm=True,
-                )
-                if up:
-                    upgraded.append(up)
-                    reparsed += 1
+        candidates = [it for it in kept_tg if it.get("parsed_by") != "groq" and it.get("text")][:reparse_limit]
+        if candidates:
+            raw_cands = [
+                {
+                    "uid": it.get("uid") or f"j_{it['id']}",
+                    "id": it["id"],
+                    "source": it.get("source") or f"@{GROUP_SLUG}",
+                    "source_url": it.get("tg_url") or f"https://t.me/{GROUP_SLUG}/{it['id']}",
+                    "date": it.get("date", ""),
+                    "text": it["text"],
+                    "media": it.get("media", []),
+                }
+                for it in candidates
+            ]
+            prev_map = {str(it.get("uid") or f"j_{it['id']}"): it for it in candidates}
+            up_list = build_listings_batch_from_sources(
+                raw_cands,
+                geocache=geocache,
+                prev_by_uid=prev_map,
+                use_llm=True,
+                batch_size=10,
+            )
+            up_by_uid = {u["uid"]: u for u in up_list}
+            cand_uids = set(prev_map.keys())
+            new_kept = []
+            for item in kept_tg:
+                u_key = str(item.get("uid") or f"j_{item['id']}")
+                if u_key in cand_uids:
+                    if u_key in up_by_uid:
+                        new_kept.append(up_by_uid[u_key])
+                        reparsed += 1
+                    else:
+                        removed += 1
                     changed_existing = True
                 else:
-                    removed += 1
-                    changed_existing = True
-            else:
-                upgraded.append(item)
-        kept_tg = upgraded
-        if reparsed:
+                    new_kept.append(item)
+            kept_tg = new_kept
             print(f"Reparsed {reparsed} older listings with Groq LLM.")
 
     # 4. Optional Google Sheets sync

@@ -78,7 +78,7 @@ DISTRICT_ALIASES = {
 DISTRICT_PATTERNS = [
     ("Mỹ An / An Thượng", re.compile(r"\b(m[yỹ]\s*an|an\s*th[uư][oợ]ng|an\s*thuong|my\s*an)\b", re.I)),
     ("Ngũ Hành Sơn", re.compile(r"\b(ng[uũ]\s*h[aà]nh\s*s[oơ]n|ngu\s*hanh\s*son|khue\s*my|khu[eê]\s*m[yỹ]|hoa\s*quy|h[oò]a\s*qu[yý]|nhs)\b", re.I)),
-    ("Sơn Trà", re.compile(r"\b(s[oơ]n\s*tr[aà]|son\s*tra|an\s*h[aả]i|an\s*m[yỹ]|m[aâ]n\s*th[aá]i|n[aạ]i\s*hi[eê]n|ph[uư][oớ]c\s*m[yỹ])\b", re.I)),
+    ("Sơn Trà", re.compile(r"\b(s[oơ]n\s*tr[aà]|son\s*tra|an\s*h[aả]i|an\s*m[yỹ]|m[aâ]n\s*th[aá]i|n[aạ]i\s*hi[eê]n|ph[uư][oớ]c\s*m[yỹ]|tran\s*hung\s*dao|tr[aầ]n\s*h[uư]ng\s*[đd][aạ]o|sun\s*symphony)\b", re.I)),
     ("Hải Châu", re.compile(r"\b(h[aả]i\s*ch[aâ]u|hai\s*chau|hia\s*chau|th[aạ]ch\s*thang|h[oò]a\s*c[uư][oờ]ng|hoa\s*cuong|thu[aậ]n\s*ph[uư][oớ]c)\b", re.I)),
     ("Hòa Xuân", re.compile(r"\b(h[oò]a\s*xu[aâ]n|hoa\s*xuan|nam\s*h[oò]a\s*xu[aâ]n)\b", re.I)),
     ("FPT City", re.compile(r"\b(fpt\s*city|fpt)\b", re.I)),
@@ -99,62 +99,80 @@ VALID_FEATURE_IDS = {
     "cleaning",
     "sea_view",
     "river_view",
+    "mountain_view",
+    "city_view",
     "rooftop",
     "workspace",
     "parking",
     "sauna",
+    "brand_new",
+    "near_beach",
+    "kitchen",
+    "smart_tv",
+    "security",
     "pet_friendly",
 }
 
 FEATURE_RULES = [
     ("pool", re.compile(r"\b(pool|swimming\s*pool|hồ bơi|bể bơi|бассейн)\b", re.I)),
     ("gym", re.compile(r"\b(gym|fitness|phòng tập|спортзал|тренажер\w*)\b", re.I)),
-    ("bbq", re.compile(r"\b(bbq|barbecue|nướng|барбекю)\b", re.I)),
+    ("bbq", re.compile(r"\b(bbq|barbecue|grill|nướng|барбекю|мангал)\b", re.I)),
     ("balcony", re.compile(r"\b(balcony|ban công|балкон)\b", re.I)),
     ("bathtub", re.compile(r"\b(bathtub|bath\s*tub|bồn tắm|ванна)\b", re.I)),
     ("washer", re.compile(r"\b(washing\s*machine|washer|máy giặt|стиральн\w*)\b", re.I)),
-    ("dryer", re.compile(r"\b(dryer|máy sấy|сушил\w*)\b", re.I)),
+    ("dryer", re.compile(r"(dryer|drying\s*machine|washer[\s/&]*dryer|washing[\s/&]*drying|máy\s*sấy|сушил\w*)", re.I)),
     ("elevator", re.compile(r"\b(elevator|lift|thang máy|лифт)\b", re.I)),
     ("cleaning", re.compile(r"(clean(?:ing)?\s*(?:service|included)|housekeeping|dọn\s*phòng|уборк\w*)", re.I)),
     ("sea_view", re.compile(r"(sea\s*view|ocean\s*view|beach\s*view|view\s*biển|вид\s*на\s*море)", re.I)),
     ("river_view", re.compile(r"(river\s*view|view\s*sông|вид\s*на\s*реку)", re.I)),
+    ("mountain_view", re.compile(r"(mountain\s*view|hill\s*view|view\s*núi|вид\s*на\s*гор\w*)", re.I)),
+    ("city_view", re.compile(r"(city\s*view|panoramic\s*view|view\s*thành\s*phố|вид\s*на\s*город)", re.I)),
     ("rooftop", re.compile(r"\b(rooftop|terrace|sân thượng|терраса)\b", re.I)),
     ("workspace", re.compile(r"\b(workspace|co-?working|work\s*space|рабоч\w*\s*(?:зона|стол))\b", re.I)),
-    ("parking", re.compile(r"\b(parking|garage|bãi\s*đậu|парковк\w*|гараж)\b", re.I)),
+    ("parking", re.compile(r"\b(parking|motorbike\s*parking|car\s*parking|garage|basement|hầm\s*xe|bãi\s*(?:đậu|đỗ|giữ)\s*xe|chỗ\s*để\s*xe|парковк\w*|гараж)\b", re.I)),
     ("sauna", re.compile(r"\b(sauna|steam|xông hơi|сауна)\b", re.I)),
+    ("brand_new", re.compile(r"\b(brand[\s\-]*ne+w+|brandne+w+|new\s*building|new\s*house|newly\s*(?:built|renovated)|mới\s*100%|новый\s*дом|новострой\w*|свежий\s*ремонт)\b", re.I)),
+    ("near_beach", re.compile(r"\b(near\s*(?:the\s*)?beach|next\s*to\s*(?:the\s*)?beach|walk(?:ing)?\s*(?:distance\s*)?to\s*(?:the\s*)?beach|beachfront|beach\s*area|gần\s*biển|рядом\s*с\s*мор\w*|у\s*мор\w*)\b", re.I)),
+    ("kitchen", re.compile(r"\b(private\s*kitchen|full\s*kitchen|fully\s*equipped\s*kitchen|kitchenette|kitchen|bếp\s*riêng|кухн\w*)\b", re.I)),
+    ("smart_tv", re.compile(r"\b(smart\s*tv|television|netflix|tivi|телевизор)\b", re.I)),
+    ("security", re.compile(r"\b(24/7|24h\s*security|security|cctv|fingerprint|keycard|key\s*card|bảo\s*vệ|охран\w*)\b", re.I)),
 ]
-PET_YES_RE = re.compile(r"(pet[\s\-]*friendly|pets?\s*(?:are\s*)?(?:ok|allowed|welcome)|allow\s*pet|cho\s*thú\s*cưng|можно\s*с\s*(?:животн|питомц))", re.I)
-NO_PET_RE = re.compile(r"(no\s*pets?|not\s*allow\s*pet|không\s*thú\s*cưng|без\s*животн)", re.I)
+PET_YES_RE = re.compile(
+    r"(pet[\s\-]*friendly|pets?\s*(?:are\s*)?(?:ok|allowed|welcome|negotiat\w*)|allow\s*(?:small\s*)?(?:pets?|cats?|dogs?)|(?:cats?|dogs?)\s*(?:allowed|friendly|ok|welcome)|thú\s*cưng\s*(?:được|thương\s*lượng)|cho\s*thú\s*cưng|можно\s*с\s*(?:животн|питомц))",
+    re.I,
+)
+NO_PET_RE = re.compile(r"(no\s*pets?(?:\s*allowed)?|not\s*allow\s*pet|không\s*(?:cho\s*)?thú\s*cưng|без\s*животн)", re.I)
 
 GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
-DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
-FALLBACK_GROQ_MODEL = "llama-3.1-8b-instant"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
+FALLBACK_GROQ_MODELS = ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
 
-GROQ_SYSTEM_PROMPT = """You extract structured Da Nang rental listing data from messy posts (English, Vietnamese, or Russian).
-Return strictly valid JSON matching this schema (no markdown, no extra keys):
+GROQ_SYSTEM_PROMPT = """Extract Da Nang rental listing data from messy posts (EN/VI/RU).
+Return ONLY valid JSON: {"results": [ ... ]} matching every input uid in the exact same order.
+Each object must contain:
 {
+  "uid": "exact input uid",
   "is_listing": true,
   "room_type": "Studio|1BR|2BR|3BR|Duplex|Penthouse|House/Villa|Other",
-  "location": "clean street/building address in Da Nang (e.g. '16 My Da Dong 12' or 'Monarchy B')",
+  "location": "clean street/building name in Da Nang (keep house number if given)",
   "district": "Mỹ An / An Thượng|Ngũ Hành Sơn|Sơn Trà|Hải Châu|Hòa Xuân|FPT City|Thanh Khê|Cẩm Lệ|Liên Chiểu|",
   "price_vnd": 0,
   "max_price_vnd": 0,
   "min_term": null,
   "area_m2": null,
   "contact": "",
-  "features": [],
-  "status": "available|available_until|rented",
-  "available_until": null,
-  "rented_until": null
+  "features": []
 }
-Rules:
-- Set is_listing=false ONLY if the message is clearly not a property rental offer (e.g., holiday greeting, general admin notice).
-- price_vnd: monthly rent in integer VND (e.g. "8.5M"/"8tr5"/"8,500,000" -> 8500000; if in USD like "$500" convert ~25400 VND/USD). If a range (e.g. 9-11M), put min in price_vnd and max in max_price_vnd; otherwise max_price_vnd=0.
-- features: ONLY canonical IDs from ["pool","gym","bbq","balcony","bathtub","washer","dryer","elevator","cleaning","sea_view","river_view","rooftop","workspace","parking","sauna","pet_friendly"]. Only include pet_friendly if pets are explicitly allowed.
-- status: default "available". Use "rented" ONLY if post says already rented/occupied until YYYY-MM-DD (set rented_until); use "available_until" ONLY if explicitly free only until a specific YYYY-MM-DD (set available_until).
-- location: strip emojis, "Location:", prices, and district suffix if redundant, keep building/street/alley accurate for Google Maps geocoding."""
+Strict rules (NO hallucinations):
+- NEVER invent numbers. If area_m2, min_term, contact, or price is not explicitly written, use null / "" / 0.
+- price_vnd: monthly rent ONLY (not deposit/electric/water), integer VND (8.5M/8tr5 -> 8500000; $500 -> 12700000). max_price_vnd=0 unless a rent range is given.
+- room_type: pick ONLY from Studio, 1BR, 2BR, 3BR, Duplex, Penthouse, House/Villa, Other.
+- district: pick ONLY from the listed 9 districts or "" if unknown.
+- features: ONLY IDs from ["pool","gym","bbq","balcony","bathtub","washer","dryer","elevator","cleaning","sea_view","river_view","mountain_view","city_view","rooftop","workspace","parking","sauna","brand_new","near_beach","kitchen","smart_tv","security","pet_friendly"]. Do NOT invent other names. Include pet_friendly if pets or cats are allowed or negotiable (even with surcharge), unless strictly no pets.
+- is_listing: false ONLY if the post is clearly not a property rental offer."""
 
 _warned_no_groq = False
+_last_rl_state: dict[str, tuple[int, float]] = {}  # model -> (remaining_tokens, reset_at_monotonic)
 
 
 def strip_accents(s: str) -> str:
@@ -204,6 +222,8 @@ def detect_district(loc: str, text: str) -> str:
     for name, pat in DISTRICT_PATTERNS:
         if pat.search(hay):
             return name
+    if re.search(r"\b(doan\s*khue|[đd]o[aà]n\s*khu[eê])\b", hay, re.I):
+        return "Ngũ Hành Sơn"
     return ""
 
 
@@ -211,17 +231,17 @@ def normalize_room_type(raw: str) -> str:
     if raw in VALID_ROOM_TYPES:
         return raw
     low = (raw or "").lower()
-    if "penthouse" in low:
+    if "penthouse" in low or "penhouse" in low:
         return "Penthouse"
     if "duplex" in low:
         return "Duplex"
     if re.search(r"\b(house|villa|nhà|biệt thự|дом|вилла)\b", low):
         return "House/Villa"
-    if re.search(r"\b3\s*(?:br|bed|bedroom|pn|спальн)\b", low):
+    if re.search(r"\b3[\s\-]*(?:br|beds?|bedrooms?|pn|спальн\w*)\b", low):
         return "3BR"
-    if re.search(r"\b2\s*(?:br|bed|bedroom|pn|спальн)\b", low):
+    if re.search(r"\b2[\s\-]*(?:br|beds?|bedrooms?|pn|спальн\w*)\b", low):
         return "2BR"
-    if re.search(r"\b1\s*(?:br|bed|bedroom|pn|спальн)\b", low):
+    if re.search(r"\b1[\s\-]*(?:br|beds?|bedrooms?|pn|спальн\w*)\b", low):
         return "1BR"
     if "studio" in low or "студи" in low:
         return "Studio"
@@ -229,9 +249,9 @@ def normalize_room_type(raw: str) -> str:
 
 
 def parse_room_type(txt: str) -> str:
-    m_type = re.search(r"(?:Room\s*Type|Type)\s*:\s*([^\n]+)", txt, re.I)
+    m_type = re.search(r"(?:Room\s*Type|Type|Property)\s*:\s*([^\n]+)", txt, re.I)
     m_rooms = re.search(r"Rooms\s*:\s*([^\n]+)", txt, re.I)
-    parts = [p for p in [m_type.group(1) if m_type else "", m_rooms.group(1) if m_rooms else "", txt[:220]] if p]
+    parts = [p for p in [m_type.group(1) if m_type else "", m_rooms.group(1) if m_rooms else "", txt[:450]] if p]
     return normalize_room_type(" ".join(parts))
 
 
@@ -252,8 +272,19 @@ def parse_price(txt: str) -> tuple[int, float, float]:
 
 
 def parse_min_term(txt: str) -> int | None:
-    m = re.search(r"(?:Lease\s*Term|Lease|Contract)\s*:\s*([^\n]+)", txt, re.I)
-    seg = m.group(1) if m else txt
+    m = re.search(r"(?:Minimum\s*lease|Lease\s*Term|Lease|Contract)\s*:\s*([^\n]+)", txt, re.I)
+    if m:
+        seg = m.group(1)
+    else:
+        # Strip Deposit / Payment clauses (both before and after the noun) so "1 month deposit" doesn't spoof lease term
+        lines = []
+        for ln in (txt or "").splitlines():
+            if re.search(r"(?:deposit|payment|pay|cọc|thanh\s*toán)", ln, re.I) and not re.search(r"(?:contract|lease|hợp\s*đồng|аренд|срок)", ln, re.I):
+                continue
+            cleaned = re.sub(r"\b\d+\s*(?:month|months|mo|tháng|мес)\s*(?:deposit|payment|pay|cọc)\b", "", ln, flags=re.I)
+            cleaned = re.sub(r"(?:deposit|payment|pay|cọc|thanh\s*toán)[^\n|]*", "", cleaned, flags=re.I)
+            lines.append(cleaned)
+        seg = "\n".join(lines)
     m_num = re.search(r"\b(1|2|3|6|12)\s*(?:-|–|to)?\s*(?:\d+\s*)?(?:month|months|mo|tháng|мес)\b", seg, re.I)
     if m_num:
         return int(m_num.group(1))
@@ -283,9 +314,18 @@ def parse_location(txt: str) -> str:
     return "Da Nang"
 
 
+def _pets_explicitly_blocked(txt: str) -> bool:
+    """True only when text states no pets AND has no positive/negotiable pet clause."""
+    if not NO_PET_RE.search(txt or ""):
+        return False
+    stripped = NO_PET_RE.sub("", txt)
+    return not PET_YES_RE.search(stripped)
+
+
 def extract_features(txt: str) -> list[str]:
     feats = [key for key, pat in FEATURE_RULES if pat.search(txt)]
-    if PET_YES_RE.search(txt) and not NO_PET_RE.search(txt):
+    stripped = NO_PET_RE.sub("", txt or "")
+    if PET_YES_RE.search(stripped):
         feats.append("pet_friendly")
     return feats
 
@@ -296,15 +336,16 @@ def norm_text_core(t: str) -> str:
     return re.sub(r"[\s\W_]+", " ", joined.lower()).strip()
 
 
-def _clean_phone(raw: str) -> str:
+def _clean_phone(raw: str, allow_loose_digits: bool = False) -> str:
     if not raw:
         return ""
     m = PHONE_RE.search(str(raw))
     if m:
         return re.sub(r"\s+", "", m.group(1))
-    digits = re.sub(r"\D", "", str(raw))
-    if 9 <= len(digits) <= 12:
-        return digits
+    if allow_loose_digits:
+        digits = re.sub(r"\D", "", str(raw))
+        if 9 <= len(digits) <= 11 and re.match(r"^(?:0[35789]|84[35789]|0236|84236)", digits):
+            return digits
     return ""
 
 
@@ -315,10 +356,54 @@ def _parse_iso_date(val: str | None) -> str | None:
     return s if re.match(r"^\d{4}-\d{2}-\d{2}$", s) else None
 
 
-def parse_with_groq(txt: str, date_str: str = "", model: str = "") -> dict | None:
+def _parse_reset_duration(raw: str | None) -> float:
+    """Parse Groq header durations like '7.66s', '697ms', '1m26.4s' into seconds."""
+    if not raw:
+        return 0.0
+    s = str(raw).strip().lower()
+    total = 0.0
+    for val, unit in re.findall(r"(\d+(?:\.\d+)?)\s*(ms|s|m|h)", s):
+        num = float(val)
+        if unit == "ms":
+            total += num / 1000.0
+        elif unit == "s":
+            total += num
+        elif unit == "m":
+            total += num * 60.0
+        elif unit == "h":
+            total += num * 3600.0
+    return total
+
+
+def _wait_for_groq_budget(model_name: str, min_tokens_needed: int = 2800) -> None:
+    st = _last_rl_state.get(model_name)
+    if not st:
+        return
+    rem_tokens, reset_at = st
+    now = time.monotonic()
+    if rem_tokens < min_tokens_needed and reset_at > now:
+        sleep_s = min(reset_at - now + 0.35, 65.0)
+        if sleep_s > 0.2:
+            time.sleep(sleep_s)
+
+
+def _record_groq_headers(model_name: str, headers) -> None:
+    try:
+        rem = headers.get("x-ratelimit-remaining-tokens")
+        rst = headers.get("x-ratelimit-reset-tokens")
+        if rem is not None and rst is not None:
+            _last_rl_state[model_name] = (int(rem), time.monotonic() + _parse_reset_duration(rst))
+    except Exception:
+        pass
+
+
+def parse_batch_with_groq(
+    batch_items: list[dict],
+    model: str = "",
+) -> dict[str, dict]:
     """
-    Call Groq Chat Completions API (JSON mode) to extract structured listing fields.
-    Returns normalized dict on success or None if GROQ_API_KEY is unset or request fails.
+    Call Groq Chat Completions API (JSON mode) on a batch of raw items `[{"uid", "date", "text"}]`.
+    Returns mapping `{uid: normalized_llm_dict}`. Gracefully handles TPM/RPM via response headers.
     """
     global _warned_no_groq
     api_key = os.environ.get("GROQ_API_KEY", "").strip()
@@ -326,30 +411,37 @@ def parse_with_groq(txt: str, date_str: str = "", model: str = "") -> dict | Non
         if not _warned_no_groq:
             print("Note: GROQ_API_KEY not set; using regex parser fallback.")
             _warned_no_groq = True
-        return None
-    if not txt or not txt.strip():
-        return None
+        return {}
+    if not batch_items:
+        return {}
 
-    chosen_model = model or os.environ.get("GROQ_MODEL", "").strip() or DEFAULT_GROQ_MODEL
-    models_to_try = [chosen_model]
-    if chosen_model != FALLBACK_GROQ_MODEL:
-        models_to_try.append(FALLBACK_GROQ_MODEL)
+    chosen = model or os.environ.get("GROQ_MODEL", "").strip() or DEFAULT_GROQ_MODEL
+    models_to_try = [chosen] + [m for m in FALLBACK_GROQ_MODELS if m != chosen]
 
-    user_content = f"Post date: {date_str}\n\n{txt[:3500]}"
+    compact_input = [
+        {"uid": str(it["uid"]), "date": str(it.get("date") or "")[:10], "text": str(it.get("text") or "")[:1400]}
+        for it in batch_items
+    ]
+    user_content = json.dumps({"items": compact_input}, ensure_ascii=False)
+    est_tokens = max(1200, len(user_content) // 3 + len(compact_input) * 140)
 
     for m_name in models_to_try:
-        payload = json.dumps({
+        body_dict = {
             "model": m_name,
             "temperature": 0,
-            "max_tokens": 450,
+            "max_tokens": min(4096, max(800, len(compact_input) * 260)),
             "response_format": {"type": "json_object"},
             "messages": [
                 {"role": "system", "content": GROQ_SYSTEM_PROMPT},
                 {"role": "user", "content": user_content},
             ],
-        }).encode("utf-8")
+        }
+        if m_name.startswith("openai/gpt-oss"):
+            body_dict["reasoning_effort"] = "low"
+        payload = json.dumps(body_dict).encode("utf-8")
 
-        for attempt in range(3):
+        for attempt in range(4):
+            _wait_for_groq_budget(m_name, min_tokens_needed=min(est_tokens, 6500))
             req = urllib.request.Request(
                 GROQ_API_URL,
                 data=payload,
@@ -361,31 +453,53 @@ def parse_with_groq(txt: str, date_str: str = "", model: str = "") -> dict | Non
                 },
             )
             try:
-                with urllib.request.urlopen(req, timeout=20) as resp:
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    _record_groq_headers(m_name, resp.headers)
                     body = json.loads(resp.read().decode("utf-8"))
                 raw_json = body["choices"][0]["message"]["content"]
                 parsed = json.loads(raw_json)
-                if isinstance(parsed, dict):
-                    return parsed
+                rows = parsed.get("results") if isinstance(parsed, dict) else parsed
+                if isinstance(rows, dict):
+                    rows = [rows]
+                if not isinstance(rows, list):
+                    break
+                out: dict[str, dict] = {}
+                for r in rows:
+                    if isinstance(r, dict) and r.get("uid"):
+                        out[str(r["uid"])] = r
+                if out:
+                    return out
                 break
             except urllib.error.HTTPError as e:
+                _record_groq_headers(m_name, e.headers)
+                err_txt = e.read().decode("utf-8", errors="ignore")
                 if e.code == 429:
-                    wait_s = float(e.headers.get("Retry-After") or (1.5 * (attempt + 1)))
-                    time.sleep(min(wait_s, 8.0))
+                    # If daily token/request limit reached, switch to fallback model immediately
+                    if "per day" in err_txt.lower() or "tpd" in err_txt.lower() or "rpd" in err_txt.lower():
+                        print(f"Groq daily limit reached for {m_name}, switching model...")
+                        break
+                    wait_s = float(e.headers.get("Retry-After") or _parse_reset_duration(e.headers.get("x-ratelimit-reset-tokens")) or (2.0 * (attempt + 1)))
+                    time.sleep(min(max(wait_s, 1.0), 65.0))
                     continue
-                if e.code in (500, 502, 503, 504) and attempt < 2:
-                    time.sleep(1.0 * (attempt + 1))
+                if e.code in (500, 502, 503, 504) and attempt < 3:
+                    time.sleep(1.5 * (attempt + 1))
                     continue
-                print(f"Groq HTTP {e.code} ({m_name}): {e.read().decode('utf-8', errors='ignore')[:180]}")
+                print(f"Groq HTTP {e.code} ({m_name}): {err_txt[:200]}")
                 break
             except Exception as exc:
-                if attempt < 2:
-                    time.sleep(0.8 * (attempt + 1))
+                if attempt < 3:
+                    time.sleep(1.0 * (attempt + 1))
                     continue
                 print(f"Groq request error ({m_name}): {exc}")
                 break
 
-    return None
+    return {}
+
+
+def parse_with_groq(txt: str, date_str: str = "", model: str = "") -> dict | None:
+    """Single-item convenience wrapper over `parse_batch_with_groq`."""
+    res = parse_batch_with_groq([{"uid": "single", "date": date_str, "text": txt}], model=model)
+    return res.get("single")
 
 
 def dist_meters(a: tuple[float, float], b: tuple[float, float]) -> float:
@@ -676,16 +790,21 @@ def resolve_coords(loc: str, maps_url: str, district: str, geocache: dict) -> tu
     return (16.054, 108.238)
 
 
+def _number_appears_in_text(num: int, txt: str) -> bool:
+    return bool(re.search(rf"(?<!\d){num}(?!\d)", txt or ""))
+
+
 def build_listing_from_source(
     raw_item: dict,
     geocache: dict,
     prev: dict | None = None,
     use_llm: bool = True,
     groq_model: str = "",
+    llm_override: dict | None = None,
 ) -> dict | None:
     """
     Parse & normalize a raw item from any source adapter into a CRM listing record.
-    Returns None if Groq determines is_listing=false (and no structured hints override it).
+    Returns None if Groq determines is_listing=false (and no structured hints/signals override it).
 
     raw_item fields:
       - uid (str), id (int), source (str), source_url (str), date (str),
@@ -718,80 +837,96 @@ def build_listing_from_source(
             pass
     min_term = hints.get("min_term") if hints.get("min_term") is not None else parse_min_term(txt)
     area_m2 = hints.get("area_m2") if hints.get("area_m2") is not None else parse_area(txt)
-    contact = _clean_phone(hints.get("contact")) or _clean_phone(txt)
+    contact = _clean_phone(hints.get("contact"), allow_loose_digits=True) or _clean_phone(txt)
     auto_feats = extract_features(txt)
     if isinstance(hints.get("features"), list):
         auto_feats = list(dict.fromkeys([*auto_feats, *(f for f in hints["features"] if f in VALID_FEATURE_IDS)]))
 
-    llm_status = None
-    llm_avail_until = None
-    llm_rented_until = None
     parsed_by = "regex"
 
-    # 2. Optional Groq LLM enrichment (high accuracy on messy EN/VI/RU posts)
-    if use_llm and txt:
+    # 2. Optional Groq LLM enrichment with strict anti-hallucination guards
+    llm = llm_override
+    if llm is None and use_llm and txt:
         llm = parse_with_groq(txt, date_str=date_str, model=groq_model)
-        if llm:
-            if llm.get("is_listing") is False and not hints:
-                return None
-            parsed_by = "groq"
 
-            if not hints.get("location") and isinstance(llm.get("location"), str) and llm["location"].strip():
-                cand_loc = llm["location"].strip()
-                if len(cand_loc) >= 3:
-                    loc = cand_loc
+    if isinstance(llm, dict) and llm:
+        # Guard against dropping genuine listings that already contain maps or explicit rent price
+        has_strong_signal = bool(hints) or bool(maps_url and price_vnd >= 1_500_000)
+        if llm.get("is_listing") is False and not has_strong_signal:
+            return None
+        parsed_by = "groq"
 
-            if not hints.get("district") and llm.get("district"):
-                d_norm = normalize_district_name(str(llm["district"]))
-                if d_norm:
-                    district = d_norm
+        if not hints.get("location") and isinstance(llm.get("location"), str) and llm["location"].strip():
+            cand_loc = re.sub(r"\s+", " ", llm["location"]).strip(" ,.-")
+            if 3 <= len(cand_loc) <= 120:
+                loc = cand_loc
 
-            if not hints.get("room_type") and llm.get("room_type"):
-                rt_norm = normalize_room_type(str(llm["room_type"]))
-                if rt_norm != "Other" or room_type == "Other":
-                    room_type = rt_norm
+        if not hints.get("district") and not district and llm.get("district"):
+            d_norm = normalize_district_name(str(llm["district"]))
+            if d_norm:
+                district = d_norm
+        if not district:
+            district = detect_district(loc, txt)
 
-            if not hints.get("price_vnd") and isinstance(llm.get("price_vnd"), (int, float)):
-                lp = int(llm["price_vnd"])
-                if 1_000_000 <= lp <= 500_000_000:
+        if not hints.get("room_type") and llm.get("room_type"):
+            rt_norm = normalize_room_type(str(llm["room_type"]))
+            if rt_norm != "Other" or room_type == "Other":
+                room_type = rt_norm
+
+        if not hints.get("price_vnd") and isinstance(llm.get("price_vnd"), (int, float)):
+            lp = int(llm["price_vnd"])
+            if 1_500_000 <= lp <= 300_000_000:
+                lmax = llm.get("max_price_vnd")
+                lmax_m = round(int(lmax) / 1e6, 2) if isinstance(lmax, (int, float)) and lp < int(lmax) <= 300_000_000 else 0.0
+                if price_vnd == 0:
                     price_vnd = lp
                     price_m = round(lp / 1e6, 2)
-                    lmax = llm.get("max_price_vnd")
-                    if isinstance(lmax, (int, float)) and lp < int(lmax) <= 500_000_000:
-                        max_price_m = round(int(lmax) / 1e6, 2)
-                    else:
-                        max_price_m = price_m
+                    max_price_m = max(price_m, lmax_m)
+                elif lp < price_vnd:
+                    max_price_m = max(max_price_m, round(price_vnd / 1e6, 2), lmax_m)
+                    price_vnd = lp
+                    price_m = round(lp / 1e6, 2)
+                elif lp > price_vnd:
+                    max_price_m = max(max_price_m, round(lp / 1e6, 2), lmax_m)
+                elif lmax_m > max_price_m:
+                    max_price_m = lmax_m
 
-            if hints.get("min_term") is None and isinstance(llm.get("min_term"), (int, float)):
-                mt = int(llm["min_term"])
-                if 1 <= mt <= 36:
-                    min_term = mt
+        if hints.get("min_term") is None and isinstance(llm.get("min_term"), (int, float)):
+            mt = int(llm["min_term"])
+            if 1 <= mt <= 36:
+                min_term = mt
 
-            if hints.get("area_m2") is None and isinstance(llm.get("area_m2"), (int, float)):
-                ar = int(llm["area_m2"])
-                if 10 <= ar <= 2000:
-                    area_m2 = ar
+        if hints.get("area_m2") is None and isinstance(llm.get("area_m2"), (int, float)):
+            ar = int(llm["area_m2"])
+            if 10 <= ar <= 2000 and _number_appears_in_text(ar, txt):
+                area_m2 = ar
 
-            if not contact and llm.get("contact"):
-                contact = _clean_phone(str(llm["contact"]))
+        if not contact and llm.get("contact"):
+            cand_phone = _clean_phone(str(llm["contact"]), allow_loose_digits=True)
+            if cand_phone:
+                txt_digits = re.sub(r"\D", "", txt)
+                phone_digits = re.sub(r"\D", "", cand_phone)
+                if len(phone_digits) >= 7 and phone_digits[-7:] in txt_digits:
+                    contact = cand_phone
 
-            if isinstance(llm.get("features"), list):
-                llm_feats = [str(f).strip() for f in llm["features"] if str(f).strip() in VALID_FEATURE_IDS]
-                auto_feats = list(dict.fromkeys([*auto_feats, *llm_feats]))
+        if isinstance(llm.get("features"), list):
+            for f in llm["features"]:
+                fid = str(f).strip()
+                if fid in VALID_FEATURE_IDS:
+                    if fid == "pet_friendly" and _pets_explicitly_blocked(txt):
+                        continue
+                    if fid not in auto_feats:
+                        auto_feats.append(fid)
 
-            st_val = str(llm.get("status") or "").strip()
-            if st_val in ("available", "available_until", "rented"):
-                llm_status = st_val
-                llm_avail_until = _parse_iso_date(llm.get("available_until"))
-                llm_rented_until = _parse_iso_date(llm.get("rented_until"))
-
-    # 3. Resolve coordinates (reuse cached coordinates if location & maps didn't change)
+    # 3. Resolve coordinates (reuse cached coordinates if Maps pin or street didn't change)
+    same_maps = bool(maps_url) and (prev.get("maps") or "").split("?")[0] == maps_url.split("?")[0] if prev else False
+    same_street = bool(norm_street(loc)) and norm_street(prev.get("location", "")) == norm_street(loc) if prev else False
     if (
         prev
         and prev.get("lat")
         and prev.get("lng")
         and (prev.get("maps") or "").split("?")[0] == maps_url.split("?")[0]
-        and prev.get("location") == loc
+        and (prev.get("location") == loc or same_maps or same_street)
     ):
         lat, lng = prev["lat"], prev["lng"]
     else:
@@ -807,11 +942,11 @@ def build_listing_from_source(
         prev_feats = prev.get("features", [])
         merged_feats = list(dict.fromkeys([*auto_feats, *prev_feats]))
     else:
-        status = str(hints.get("status") or llm_status or "available")
+        status = str(hints.get("status") or "available")
         if status not in ("available", "available_until", "rented"):
             status = "available"
-        available_until = _parse_iso_date(hints.get("available_until")) or llm_avail_until
-        rented_until = _parse_iso_date(hints.get("rented_until")) or llm_rented_until
+        available_until = _parse_iso_date(hints.get("available_until"))
+        rented_until = _parse_iso_date(hints.get("rented_until"))
         agent_note = str(hints.get("agent_note") or "")
         merged_feats = auto_feats
 
@@ -843,6 +978,61 @@ def build_listing_from_source(
         "text": txt,
         "parsed_by": parsed_by,
     }
+
+
+def build_listings_batch_from_sources(
+    raw_items: list[dict],
+    geocache: dict,
+    prev_by_uid: dict[str, dict] | None = None,
+    use_llm: bool = True,
+    batch_size: int = 10,
+    groq_model: str = "",
+) -> list[dict]:
+    """Process a list of RawSourceItems in batches via Groq LLM, returning CRM listing records."""
+    if not raw_items:
+        return []
+    prev_map = prev_by_uid or {}
+    llm_by_uid: dict[str, dict] = {}
+    if use_llm:
+        # Deduplicate identical post texts (Telegram photo albums repeat the same caption across 5-10 posts)
+        uid_by_tkey: dict[str, list[str]] = {}
+        unique_items: list[dict] = []
+        for it in raw_items:
+            txt_s = str(it.get("text") or "").strip()
+            if not txt_s:
+                continue
+            tkey = norm_text_core(txt_s) or txt_s
+            uid = str(it["uid"])
+            if tkey not in uid_by_tkey:
+                uid_by_tkey[tkey] = [uid]
+                unique_items.append(it)
+            else:
+                uid_by_tkey[tkey].append(uid)
+
+        for i in range(0, len(unique_items), batch_size):
+            chunk = unique_items[i : i + batch_size]
+            if chunk:
+                batch_res = parse_batch_with_groq(chunk, model=groq_model)
+                for rep_uid, llm_obj in batch_res.items():
+                    rep_item = next((x for x in chunk if str(x["uid"]) == rep_uid), None)
+                    tkey = (norm_text_core(str(rep_item.get("text") or "")) or str(rep_item.get("text") or "").strip()) if rep_item else ""
+                    for dup_uid in uid_by_tkey.get(tkey, [rep_uid]):
+                        llm_by_uid[dup_uid] = llm_obj
+
+    out: list[dict] = []
+    for raw in raw_items:
+        uid = str(raw["uid"])
+        rec = build_listing_from_source(
+            raw,
+            geocache=geocache,
+            prev=prev_map.get(uid),
+            use_llm=False if llm_by_uid.get(uid) is not None else use_llm,
+            groq_model=groq_model,
+            llm_override=llm_by_uid.get(uid),
+        )
+        if rec:
+            out.append(rec)
+    return out
 
 
 def build_listing_record(

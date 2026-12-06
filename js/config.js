@@ -85,10 +85,17 @@ export const FEATURE_DEFS = [
   { id: "bathtub", icon: "🛁", i18nKey: "featBathtub" },
   { id: "sea_view", icon: "🌊", i18nKey: "featSeaView" },
   { id: "river_view", icon: "🌉", i18nKey: "featRiverView" },
+  { id: "mountain_view", icon: "⛰️", i18nKey: "featMountainView" },
+  { id: "city_view", icon: "🌆", i18nKey: "featCityView" },
   { id: "rooftop", icon: "🏙", i18nKey: "featRooftop" },
   { id: "workspace", icon: "💻", i18nKey: "featWorkspace" },
   { id: "parking", icon: "🛵", i18nKey: "featParking" },
   { id: "sauna", icon: "🧖", i18nKey: "featSauna" },
+  { id: "brand_new", icon: "✨", i18nKey: "featBrandNew" },
+  { id: "near_beach", icon: "🏖️", i18nKey: "featNearBeach" },
+  { id: "kitchen", icon: "🍳", i18nKey: "featKitchen" },
+  { id: "smart_tv", icon: "📺", i18nKey: "featSmartTv" },
+  { id: "security", icon: "🔒", i18nKey: "featSecurity" },
 ];
 
 export const ROOM_RANK = {
