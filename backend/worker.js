@@ -403,6 +403,20 @@ function miniAppButton(env, lang = "en") {
   };
 }
 
+async function isDuplicateWebhookUpdate(updateId) {
+  if (!updateId || typeof caches === "undefined") return false;
+  try {
+    const cache = caches.default;
+    const key = new Request(`https://dedup.internal/tg-update/${updateId}`);
+    const hit = await cache.match(key);
+    if (hit) return true;
+    await cache.put(key, new Response("1", { headers: { "Cache-Control": "max-age=300" } }));
+  } catch {
+    // Ignore cache errors cleanly
+  }
+  return false;
+}
+
 async function handleTelegramWebhook(request, env) {
   if (env.WEBHOOK_SECRET) {
     const tokenHdr = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
@@ -411,7 +425,17 @@ async function handleTelegramWebhook(request, env) {
     }
   }
 
-  const update = await request.json();
+  let update;
+  try {
+    update = await request.json();
+  } catch {
+    return new Response("ok");
+  }
+
+  if (await isDuplicateWebhookUpdate(update?.update_id)) {
+    return new Response("ok");
+  }
+
   const ownerId = Number(env.OWNER_TG_ID);
 
   // 1. Handle Owner inline button callbacks (approve / reject / revoke)
@@ -491,12 +515,15 @@ async function handleTelegramWebhook(request, env) {
     return new Response("ok");
   }
 
-  // 2. Handle bot messages (/start, /admins, /del_admin, /admin_request)
+  // 2. Handle private-chat text commands only (ignore group/channel/service messages to prevent DM spam)
   const msg = update.message;
-  if (!msg?.from) return new Response("ok");
+  if (!msg?.from || msg.chat?.type !== "private") return new Response("ok");
+  if (msg.from.is_bot) return new Response("ok");
+  const text = String(msg.text || "").trim();
+  if (!text) return new Response("ok");
+
   const user = msg.from;
   const userLang = normalizeBotLang(user.language_code);
-  const text = String(msg.text || "").trim();
   const { allowed, isOwner } = await isAuthorizedAdmin(env, user.id);
 
   if (text.startsWith("/admins") || text.startsWith("/del_admin") || text.startsWith("/remove_admin")) {
@@ -585,7 +612,12 @@ export default {
     }
 
     if (url.pathname === "/telegram-webhook" && request.method === "POST") {
-      return handleTelegramWebhook(request, env);
+      try {
+        return await handleTelegramWebhook(request, env);
+      } catch (err) {
+        console.error("Webhook error:", err);
+        return new Response("ok");
+      }
     }
 
     if (url.pathname === "/health") {

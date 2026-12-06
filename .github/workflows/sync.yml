@@ -37,6 +37,8 @@ jobs:
         env:
           SYNC_WORKER_URL: ${{ secrets.SYNC_WORKER_URL }}
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GOOGLE_SHEETS_CSV_URL: ${{ vars.GOOGLE_SHEETS_CSV_URL }}
         run: |
           if [ "${{ github.event.schedule }}" = "0 20 * * *" ]; then
             python3 scripts/sync_public.py --full
